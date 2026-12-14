@@ -30,8 +30,11 @@ npm run dev
 
 ## Checks
 
+Playwright runs a Chromium guest journey and captures review screenshots in CI.
+
 ```bash
 npm test
+npm run test:e2e
 npm run build
 npm run preview
 ```
