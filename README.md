@@ -2,21 +2,20 @@
 
 **Where Christmas Never Ends.**
 
-A browser-based isometric winter world built with React, TypeScript, Vite, and Phaser 3. The experience begins inside a magical snow globe and opens into a small, explorable storybook village.
+A browser-based isometric winter world built with React, TypeScript, Vite, and Phaser 3. Enter through a magical snow globe, explore the storybook village, and make a small home of your own.
 
-## Current milestone — Living World
+## Current milestone — Personal Christmas (guest mode)
 
-- Snow-globe entrance and continuous zoom transition.
-- Diamond-grid isometric village with grid-based depth sorting.
-- WASD/arrow movement, click-to-move with obstacle-aware BFS routing, camera follow, and building collision.
-- Central Wishing Tree, residential cottages, commercial buildings, Santa, and an enchanted forest.
-- The Hearth, bakery, gift shop, workshop, station, and Santa's residence have distinct interior layouts.
-- Frozen lake environment and a moving train following a closed railway route with a station pause.
-- Three weather intensities: Gentle Snow, Snowfall, and Winter Storm.
-- Subtle automatic day/night lighting foundation.
-- GitHub Actions test, build, and dependency-audit workflow.
+- All Living World features: isometric map, obstacle-aware movement, train, lake, forest, Santa, six interiors, three weather modes, and day/night lighting foundation.
+- A personal home in the residential district.
+- Add armchairs, tables, trees, gifts, and bookshelves.
+- Drag and snap furniture to new positions; prevent overlapping placements.
+- Save and restore the room arrangement using versioned browser storage.
+- Footprints journal records visited interiors and saved home arrangements.
+- Local gift shelf lets the guest wrap and open small gifts.
+- Weather preference, home layout, gifts, and footprints persist on the current device.
 
-This remains an evolving game project. Art is still procedural vector placeholder geometry; final hand-painted assets, character animation, sound, touch controls, persistent user features, multiplayer, and deployment remain future work.
+This milestone is intentionally guest-only. It does not create accounts, sync data between devices, or send personal data to a backend. All scene art remains procedural vector placeholder geometry; final hand-painted assets, character animation, sound, touch controls, multiplayer, and deployment remain future work.
 
 ## Requirements
 
@@ -37,8 +36,6 @@ npm run build
 npm run preview
 ```
 
-The CI workflow also reports dependency vulnerabilities. Keep the audit clean before release.
-
 ## Controls
 
 | Input | Action |
@@ -46,8 +43,10 @@ The CI workflow also reports dependency vulnerabilities. Keep the audit clean be
 | WASD / Arrow keys | Move in isometric directions |
 | Mouse click | Find a walkable route to a tile |
 | E | Interact with a nearby building or landmark |
-| Return to village | Exit the current interior |
+| Drag furniture | Reposition an item inside My Home |
+| Save room | Persist the current home arrangement |
 | Weather button | Cycle Gentle Snow, Snowfall, and Winter Storm |
+| Footprints / Gifts | Open the local guest journal and gift shelf |
 
 ## Structure
 
@@ -55,6 +54,7 @@ The CI workflow also reports dependency vulnerabilities. Keep the audit clean be
 src/
   game/
     config/
+    personal/
     scenes/
     world/
   ui/
@@ -73,6 +73,6 @@ docs/
 - [Deployment](docs/deployment.md)
 - [Technical risks](docs/technical-risks.md)
 - [Project status](docs/project-status.md)
-- [Milestone 3 report](docs/milestone-3.md)
+- [Milestone 4 report](docs/milestone-4.md)
 
 The project is not release-ready until CI passes, browser gameplay is manually inspected, and deployment is verified.
