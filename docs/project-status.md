@@ -1,30 +1,26 @@
 # Project status
 
-**Milestone:** 1 — playable foundation  
-**Status:** Source committed to feature branch; runtime verification pending.
+**Milestone:** 2 — isometric movement foundation  
+**Status:** Implemented on feature branch; CI verification pending.
 
-## Implemented in this milestone
+## Milestone 1
+- React + TypeScript + Vite shell and Phaser integration.
+- Snow globe entrance and first village composition.
+- Keyboard and pointer input, camera follow, snowfall, and The Hearth interior.
 
-- React + TypeScript + Vite application shell.
-- Phaser scene integration and React/game event bridge.
-- Snow globe entrance with animated miniature snow.
-- Transition into a snowy village scene.
-- Central decorated tree, four landmark buildings, paths, forest edges, lamps, and snowfall.
-- WASD/arrow movement and pointer click-to-move.
-- Camera follow and basic building collision.
-- The Hearth interaction and independent interior composition.
-- Initial configuration test and project documentation.
+## Milestone 2
+- Diamond-grid isometric projection and inverse coordinate mapping.
+- Depth ordering derived from grid positions.
+- Tile bounds and occupied-tile blocking.
+- Isometric keyboard controls.
+- BFS obstacle-aware click-to-move.
+- Landmark proximity interactions and dedicated interior layer.
+- GitHub Actions test/build workflow.
 
-## Not yet implemented
+## Still outstanding
+- Final hand-painted art and animation.
+- More complete world geography and explorable interiors.
+- Mobile/touch controls, audio, accessibility, save data, and performance optimization.
+- Browser-based end-to-end testing and deployment verification.
 
-- Full hand-painted sprite/asset production.
-- Formal isometric tile projection and robust depth sorting.
-- Touch joystick and comprehensive mobile controls.
-- Railway and moving train, frozen lake, residential district, Santa's residence, and full enchanted forest.
-- Additional functional interiors and building-specific interactions.
-- Character animation, sound, weather controls, accessibility settings, save data, accounts, social features, backend, and multiplayer.
-- Browser screenshots, automated end-to-end tests, performance profiling, and deployment validation.
-
-## Next actions
-
-Install dependencies, run the documented checks, inspect the browser output, fix visual/gameplay defects, then expand the map and interaction systems. Update this document after each verified milestone.
+Do not mark this milestone release-ready until GitHub Actions passes and the game is manually checked in a browser.
