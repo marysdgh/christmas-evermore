@@ -2,7 +2,7 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, milestone-1, milestone-2-isometric]
+    branches: [milestone-1, milestone-2-rebased, milestone-3-living-world]
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -12,5 +12,9 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - name: Report dependency audit
+        run: |
+          npm audit --json > npm-audit.json || true
+          node -e "const a=require('./npm-audit.json'); console.log('Audit summary:', JSON.stringify(a.metadata?.vulnerabilities)); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name, 'severity='+item.severity, 'range='+item.range, 'fix='+JSON.stringify(item.fixAvailable));"
       - run: npm test
       - run: npm run build
