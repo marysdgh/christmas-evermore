@@ -1,7 +1,7 @@
 # Project status
 
 **Milestone:** 3 — Living World  
-**Status:** Automated tests and production build passed in GitHub Actions on 2026-12-14.
+**Status:** Automated tests and production build passed in GitHub Actions on 2026-12-14. Consolidated review is open as PR #4.
 
 ## Milestone 1 — Foundation
 - React + TypeScript + Vite shell and Phaser integration.
