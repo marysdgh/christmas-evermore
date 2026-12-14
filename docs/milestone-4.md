@@ -22,8 +22,9 @@
 - Vitest: 19 tests passed.
 - TypeScript and Vite production build: passed.
 - npm audit: zero vulnerabilities.
-- Playwright Chromium guest journey passed, covering globe entry, weather selection, guest panels, gift opening, and persistence after reload. CI stores screenshots as an artifact.
-- Manual furniture drag interactions, mobile behavior, visual inspection, and deployment remain outstanding.
+- Playwright Chromium passed two journeys: guest exploration/gifts/weather persistence, and furniture add/drag/snap/save/reload in My Home.
+- CI stores screenshots for village, gift shelf, restored guest state, and personal home.
+- Mobile/touch behavior, accessibility, performance, and deployment remain outstanding.
 
 ## Known limitations
 - Furniture is procedural vector artwork.
