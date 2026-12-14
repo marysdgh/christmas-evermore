@@ -18,3 +18,5 @@ jobs:
           node -e "const a=require('./npm-audit.json'); console.log('Audit summary:', JSON.stringify(a.metadata?.vulnerabilities)); for (const [name, item] of Object.entries(a.vulnerabilities ?? {})) console.log(name, 'severity='+item.severity, 'range='+item.range, 'fix='+JSON.stringify(item.fixAvailable));"
       - run: npm test
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
