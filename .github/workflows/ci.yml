@@ -5,6 +5,7 @@ on:
     branches: [main, milestone-1, milestone-2-isometric]
 jobs:
   verify:
+    if: ${{ hashFiles('package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
