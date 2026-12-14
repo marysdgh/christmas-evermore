@@ -67,4 +67,4 @@ docs/
 - [Technical risks](docs/technical-risks.md)
 - [Project status](docs/project-status.md)
 
-The current scene uses original vector geometry as placeholder artwork. Runtime/build verification is still required; do not treat the milestone as release-ready until those checks pass.
+Milestone 2 adds a diamond-grid isometric projection, depth sorting, blocked tiles, and obstacle-aware click-to-move. The scene still uses procedural vector placeholder art. Runtime/build verification must pass in GitHub Actions before release.
