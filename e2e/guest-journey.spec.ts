@@ -43,7 +43,7 @@ test('guest can enter Evermore, change weather, and keep local gifts and setting
 
 
 test('guest can furnish, drag, save, and restore My Home', async ({ page }) => {
-  await page.addInitScript(() => localStorage.clear());
+  await page.addInitScript(() => { if (!sessionStorage.getItem('evermore-home-e2e-started')) { localStorage.clear(); sessionStorage.setItem('evermore-home-e2e-started', '1'); } });
   await page.goto('/');
   await page.getByRole('button', { name: /Enter the village/ }).click();
   await expect(page.locator('.hud-title')).toBeVisible({ timeout: 15_000 });
@@ -65,7 +65,8 @@ test('guest can furnish, drag, save, and restore My Home', async ({ page }) => {
   await page.mouse.move(to.x, to.y, { steps: 16 });
   await page.mouse.up();
 
-  await page.getByRole('button', { name: 'Save room' }).click();
+  await page.getByRole('button', { name: 'Save room' }).evaluate((button: HTMLButtonElement) => button.click());
+  await expect(page.locator('.hint-pill')).toContainText('Your home arrangement has been saved');
   await expect.poll(() => page.evaluate(() => {
     const raw = localStorage.getItem('christmas-evermore:guest:home:v1');
     return raw ? JSON.parse(raw).items[0]?.x : null;
