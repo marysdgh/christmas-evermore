@@ -13,7 +13,7 @@ describe('grid pathfinding', () => {
     expect(findPath({ x: 1, y: 1 }, { x: 2, y: 1 }, new Set(['2,1']))).toEqual([]);
   });
   it('returns an empty route for an unreachable destination', () => {
-    const blocked = new Set(['2,1', '1,2', '0,1']);
+    const blocked = new Set(['2,1', '1,2', '0,1', '1,0']);
     expect(findPath({ x: 1, y: 1 }, { x: 0, y: 0 }, blocked)).toEqual([]);
   });
 });
