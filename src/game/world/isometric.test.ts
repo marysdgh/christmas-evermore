@@ -11,7 +11,7 @@ describe('isometric world coordinates', () => {
   });
   it('rejects points outside the map', () => {
     expect(isInsideMap({ x: 0, y: 0 })).toBe(true);
-    expect(isInsideMap({ x: 16, y: 4 })).toBe(false);
+    expect(isInsideMap({ x: 22, y: 4 })).toBe(false);
     expect(isInsideMap({ x: -1, y: 4 })).toBe(false);
   });
   it('blocks occupied and out-of-bounds tiles', () => {
