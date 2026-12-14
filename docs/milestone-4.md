@@ -22,7 +22,8 @@
 - Vitest: 19 tests passed.
 - TypeScript and Vite production build: passed.
 - npm audit: zero vulnerabilities.
-- Browser drag interactions, reload persistence, mobile behavior, visual inspection, Playwright journeys, and deployment remain outstanding.
+- Playwright Chromium guest journey passed, covering globe entry, weather selection, guest panels, gift opening, and persistence after reload. CI stores screenshots as an artifact.
+- Manual furniture drag interactions, mobile behavior, visual inspection, and deployment remain outstanding.
 
 ## Known limitations
 - Furniture is procedural vector artwork.
