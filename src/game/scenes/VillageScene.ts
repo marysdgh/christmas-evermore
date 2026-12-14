@@ -5,6 +5,7 @@ import { findPath } from '../world/pathfinding';
 import { advanceRoute, TRAIN_ROUTE } from '../world/railway';
 import { depthFor, gridToScreen, isBlocked, MAP_HEIGHT, MAP_WIDTH, screenToGrid, tileKey, type GridPoint } from '../world/isometric';
 import { isWeatherMode, weatherPresets, type WeatherMode } from '../world/weather';
+import { addFurniture, DEFAULT_HOME, getBrowserStorage, loadHomeLayout, recordFootprint, saveHomeLayout, type FurnitureKind, type HomeLayout } from '../personal/guest-data';
 
 type Mode = 'globe' | 'village' | 'interior';
 const SPAWN: GridPoint = { x: 11, y: 15 };
@@ -29,9 +30,14 @@ export class VillageScene extends Phaser.Scene {
   private trainSegment = 0;
   private trainProgress = 0;
   private trainPause = 0;
+  private activeInterior?: Landmark;
+  private homeLayout: HomeLayout = { ...DEFAULT_HOME, items: [] };
+  private homeFurniture: Phaser.GameObjects.Container[] = [];
   private readonly enterHandler = () => this.enterVillage();
   private readonly exitHandler = () => this.exitInterior();
   private readonly homeHandler = () => this.scene.restart();
+  private readonly homeAddHandler = (kind: string) => this.addHomeFurniture(kind);
+  private readonly homeSaveHandler = () => this.saveHomeFurniture();
   private readonly weatherHandler = (value: string) => {
     if (isWeatherMode(value)) this.setWeather(value);
   };
@@ -48,6 +54,8 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.on('world:exit', this.exitHandler);
     this.game.events.on('world:home', this.homeHandler);
     this.game.events.on('world:weather', this.weatherHandler);
+    this.game.events.on('world:home:add-furniture', this.homeAddHandler);
+    this.game.events.on('world:home:save', this.homeSaveHandler);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
   }
 
@@ -57,6 +65,8 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.off('world:exit', this.exitHandler);
     this.game.events.off('world:home', this.homeHandler);
     this.game.events.off('world:weather', this.weatherHandler);
+    this.game.events.off('world:home:add-furniture', this.homeAddHandler);
+    this.game.events.off('world:home:save', this.homeSaveHandler);
   }
 
   private setMode(mode: Mode, hint: string) {
@@ -132,6 +142,7 @@ export class VillageScene extends Phaser.Scene {
       [{x:15,y:10},{x:16,y:12},{x:16,y:14}],
       [{x:14,y:6},{x:16,y:5},{x:18,y:5},{x:19,y:5}],
       [{x:16,y:8},{x:18,y:9},{x:20,y:9}],
+      [{x:11,y:8},{x:8,y:10},{x:6,y:11},{x:5,y:12}],
     ];
     paths.forEach(path=>{const p=path.map(gridToScreen);g.lineStyle(25,0xc3d0cb,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();g.lineStyle(17,0xf6f0df,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();});
     this.worldLayer.add(g);
@@ -305,7 +316,8 @@ export class VillageScene extends Phaser.Scene {
 
   private enterInterior(landmark:Landmark) {
     if(this.mode!=='village')return;
-    this.returnTile={...this.playerTile};this.path=[];this.worldLayer.setVisible(false);
+    this.returnTile={...this.playerTile};this.activeInterior=landmark;this.path=[];this.worldLayer.setVisible(false);
+    if(landmark.id==='my-home'){const storage=getBrowserStorage();this.homeLayout=storage?loadHomeLayout(storage):{...DEFAULT_HOME,items:[]};}
     this.interiorLayer=this.add.container(0,0);
     const g=this.add.graphics();
     g.fillStyle(0x5a493e);g.fillRect(0,0,2200,1200);g.fillStyle(0xead8b9);g.fillRoundedRect(220,90,1760,980,20);
@@ -329,22 +341,73 @@ export class VillageScene extends Phaser.Scene {
       g.fillStyle(0x76513d);g.fillRoundedRect(420,570,1360,180,16);g.fillStyle(0x26384a);g.fillRoundedRect(720,260,760,220,16);
       g.fillStyle(0xf1e5cf);g.fillRect(790,320,620,100);this.interiorLayer.add(this.add.text(1100,365,'NEXT TRAIN: EVERMORE EXPRESS',{fontFamily:'Georgia',fontSize:'28px',color:'#405b50',letterSpacing:2}).setOrigin(.5));
       g.fillStyle(0x416b55);g.fillRoundedRect(520,800,320,100,18);g.fillRoundedRect(1360,800,320,100,18);
+    }else if(landmark.id==='my-home'){
+      g.fillStyle(0x9b7653);g.fillRoundedRect(470,760,1260,100,16);g.fillStyle(0x416b55);g.fillTriangle(1450,820,1560,430,1670,820);
+      g.fillStyle(0xa9574c);g.fillRoundedRect(520,510,340,190,24);g.fillStyle(0xf5c77b);g.fillEllipse(1100,480,250,90);
     }else if(landmark.id==='santa-residence'){
       g.fillStyle(0x6c4638);g.fillRoundedRect(780,380,640,420,18);g.fillStyle(0xffcf78,.55);g.fillEllipse(1100,700,280,210);
       g.fillStyle(0xffcf78);g.fillTriangle(1000,760,1100,500,1200,760);g.fillStyle(0x416b55);g.fillTriangle(350,820,470,500,590,820);
       g.fillStyle(0xa9574c);g.fillRoundedRect(1450,650,300,180,22);
     }
     this.interiorLayer.add(g);
+    if(landmark.id==='my-home')this.drawHomeFurniture();
     this.interiorLayer.add(this.add.text(1100,205,landmark.title,{fontFamily:'Georgia',fontSize:'42px',color:'#513b33',letterSpacing:6}).setOrigin(.5));
     this.interiorLayer.add(this.add.text(1100,1000,landmark.subtitle,{fontFamily:'Georgia',fontSize:'21px',color:'#70513f',fontStyle:'italic'}).setOrigin(.5));
     this.cameras.main.stopFollow();this.cameras.main.centerOn(1100,580);
     this.game.events.emit('world:interior-title',landmark.title);
+    const footprint={id:'visit-'+landmark.id+'-'+Date.now(),title:landmark.title,detail:landmark.subtitle,createdAt:new Date().toISOString()};
+    const storage=getBrowserStorage();if(storage)recordFootprint(storage,footprint);
+    this.game.events.emit('world:footprint',footprint);
     this.setMode('interior',landmark.subtitle);
+  }
+
+  private addHomeFurniture(kindValue: string) {
+    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home')return;
+    const kinds: FurnitureKind[]=['armchair','table','tree','gift','bookshelf'];
+    if(!kinds.includes(kindValue as FurnitureKind))return;
+    const spots=[{x:2,y:2},{x:4,y:2},{x:6,y:2},{x:8,y:2},{x:2,y:4},{x:4,y:4},{x:6,y:4},{x:8,y:4},{x:2,y:6},{x:4,y:6},{x:6,y:6},{x:8,y:6}];
+    const id='furniture-'+Date.now()+'-'+this.homeLayout.items.length;
+    const spot=spots.find(point=>addFurniture(this.homeLayout,{id,kind:kindValue as FurnitureKind,...point})!==null);
+    if(!spot){this.game.events.emit('world:hint','There is no more room for that furniture.');return;}
+    const next=addFurniture(this.homeLayout,{id,kind:kindValue as FurnitureKind,...spot});
+    if(!next)return;
+    this.homeLayout=next;this.drawHomeFurniture();
+    this.game.events.emit('world:hint','Placed a new piece. Save your room to keep the arrangement.');
+  }
+
+  private drawHomeFurniture() {
+    this.homeFurniture.forEach(item=>item.destroy(true));this.homeFurniture=[];
+    if(!this.interiorLayer)return;
+    this.homeLayout.items.forEach(item=>{
+      const x=390+item.x*145,y=350+item.y*82,object=this.add.container(x,y),g=this.add.graphics();
+      if(item.kind==='armchair'){
+        g.fillStyle(0x416b55);g.fillRoundedRect(-42,-25,84,62,15);g.fillStyle(0xead8b9);g.fillRoundedRect(-28,-17,56,35,10);g.fillStyle(0x684a35);g.fillRect(-34,30,8,12);g.fillRect(26,30,8,12);
+      }else if(item.kind==='table'){
+        g.fillStyle(0x76513d);g.fillRoundedRect(-48,-24,96,42,10);g.fillStyle(0x684a35);g.fillRect(-38,14,9,30);g.fillRect(29,14,9,30);g.fillStyle(palette.gold);g.fillCircle(0,-29,8);
+      }else if(item.kind==='tree'){
+        g.fillStyle(0x684a35);g.fillRect(-6,15,12,35);for(let i=0;i<3;i++){const w=18+i*12,top=-55+i*23;g.fillStyle(i%2?0x315747:0x416b55);g.fillTriangle(-w,top+40,0,top-12,w,top+40);}g.fillStyle(palette.gold);g.fillCircle(0,-68,6);
+      }else if(item.kind==='gift'){
+        g.fillStyle(0xa9574c);g.fillRoundedRect(-32,-24,64,52,7);g.fillStyle(0xf1e5cf);g.fillRect(-5,-24,10,52);g.fillStyle(palette.gold);g.fillRect(-32,-4,64,8);
+      }else{
+        g.fillStyle(0x76513d);g.fillRect(-40,-45,80,90);g.fillStyle(0xead8b9);for(let i=0;i<3;i++)g.fillRect(-32,-34+i*27,64,6);g.fillStyle(0xa9574c);g.fillRect(-22,-25,20,18);g.fillStyle(0x416b55);g.fillRect(6,2,20,18);
+      }
+      object.add(g);this.interiorLayer!.add(object);this.homeFurniture.push(object);
+    });
+  }
+
+  private saveHomeFurniture() {
+    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home')return;
+    const storage=getBrowserStorage();
+    if(!storage){this.game.events.emit('world:hint','Browser storage is unavailable; this layout cannot be saved.');return;}
+    saveHomeLayout(storage,this.homeLayout);
+    const footprint={id:'home-saved-'+Date.now(),title:'MY HOME',detail:'Saved a new room arrangement.',createdAt:new Date().toISOString()};
+    recordFootprint(storage,footprint);this.game.events.emit('world:footprint',footprint);
+    this.game.events.emit('world:hint','Your home arrangement has been saved on this device.');
   }
 
   private exitInterior() {
     if(this.mode!=='interior')return;
-    this.interiorLayer?.destroy(true);this.interiorLayer=undefined;this.worldLayer.setVisible(true);
+    this.interiorLayer?.destroy(true);this.interiorLayer=undefined;this.homeFurniture=[];this.activeInterior=undefined;this.worldLayer.setVisible(true);
     this.playerTile={...this.returnTile};const p=gridToScreen(this.playerTile);this.player.setPosition(p.x,p.y);this.player.setDepth(depthFor(this.playerTile)+2);
     this.cameras.main.startFollow(this.player,true,.08,.08);this.setMode('village','Back beneath the falling snow.');
   }
