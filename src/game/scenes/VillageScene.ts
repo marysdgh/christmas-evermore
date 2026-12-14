@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { palette } from '../config/palette';
 import { blockedTiles, landmarks } from '../world/landmarks';
+import { findPath } from '../world/pathfinding';
 import { depthFor, gridToScreen, isBlocked, MAP_HEIGHT, MAP_WIDTH, screenToGrid, tileKey, type GridPoint } from '../world/isometric';
 
 type Mode = 'globe' | 'village' | 'interior';
@@ -14,7 +15,7 @@ export class VillageScene extends Phaser.Scene {
   private interiorLayer?: Phaser.GameObjects.Container;
   private player!: Phaser.GameObjects.Container;
   private playerTile: GridPoint = { ...SPAWN };
-  private target: GridPoint | null = null;
+  private path: GridPoint[] = [];
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private snow: Phaser.GameObjects.Arc[] = [];
@@ -142,8 +143,29 @@ export class VillageScene extends Phaser.Scene {
     if(this.cursors.right.isDown||this.keys.D.isDown)dx++;
     if(this.cursors.up.isDown||this.keys.W.isDown)dy--;
     if(this.cursors.down.isDown||this.keys.S.isDown)dy++;
-    if(dx||dy){this.target=null;const l=Math.hypot(dx,dy);this.moveBy(dx/l*SPEED*dt,dy/l*SPEED*dt);}
-    else if(this.target){const tx=this.target.x-this.playerTile.x,ty=this.target.y-this.playerTile.y,l=Math.hypot(tx,ty);if(l<.06)this.target=null;else this.moveBy(tx/l*SPEED*dt,ty/l*SPEED*dt);}
+    if (this.cursors.left.isDown || this.keys.A.isDown) { dx -= 1; dy += 1; }
+    if (this.cursors.right.isDown || this.keys.D.isDown) { dx += 1; dy -= 1; }
+    if (this.cursors.up.isDown || this.keys.W.isDown) { dx -= 1; dy -= 1; }
+    if (this.cursors.down.isDown || this.keys.S.isDown) { dx += 1; dy += 1; }
+    if (dx || dy) {
+      this.path = [];
+      const length = Math.hypot(dx, dy);
+      this.moveBy((dx / length) * SPEED * dt, (dy / length) * SPEED * dt);
+    } else if (this.path.length) {
+      const waypoint = this.path[0];
+      const tx = waypoint.x - this.playerTile.x;
+      const ty = waypoint.y - this.playerTile.y;
+      const distance = Math.hypot(tx, ty);
+      if (distance < 0.08) {
+        this.playerTile = { ...waypoint };
+        const point = gridToScreen(this.playerTile);
+        this.player.setPosition(point.x, point.y);
+        this.player.setDepth(depthFor(this.playerTile) + 2);
+        this.path.shift();
+      } else {
+        this.moveBy((tx / distance) * SPEED * dt, (ty / distance) * SPEED * dt);
+      }
+    }
     this.snow.forEach(f=>{f.y+=24*dt;f.x+=Math.sin(f.y*.01)*5*dt;if(f.y>990){f.y=55;f.x=Phaser.Math.Between(120,1680);}});
     const near=Phaser.Math.Distance.Between(this.playerTile.x,this.playerTile.y,landmarks[0].tile.x,landmarks[0].tile.y)<1.8;
     if(near)this.game.events.emit('world:hint','Press E to step inside The Hearth.');
@@ -163,7 +185,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private enterInterior() {
-    if(this.mode!=='village')return;this.target=null;this.worldLayer.setVisible(false);this.interiorLayer=this.add.container(0,0);
+    if(this.mode!=='village')return;this.path=[];this.worldLayer.setVisible(false);this.interiorLayer=this.add.container(0,0);
     const g=this.add.graphics();g.fillStyle(0xead8b9);g.fillRoundedRect(120,70,1560,900,18);g.fillStyle(0x6c4638);g.fillRoundedRect(620,250,560,500,18);
     g.fillStyle(0x352d2b);g.fillRoundedRect(700,330,400,360,12);g.fillStyle(0xffcf78,.42);g.fillEllipse(900,625,300,240);
     g.fillStyle(0xffcf78);g.fillTriangle(790,675,900,430,1000,675);g.fillStyle(0xa9574c);g.fillEllipse(900,820,650,140);
