@@ -1,0 +1,3 @@
+# Asset guidelines
+
+Art direction: isometric 2.5D hand-painted storybook fantasy. Use soft painted textures, charming silhouettes, snow-covered roofs, warm window light and restrained festive detail. Palette: midnight `#26384A`, evergreen `#405B50`, snow cream `#F1E5CF`, antique gold `#B98B52`, cranberry `#A9574C`, warm light `#F5C77B`, winter shadow `#8A9BA8`. Use original or appropriately licensed assets. Current vector geometry is placeholder art.
