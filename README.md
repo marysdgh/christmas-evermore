@@ -30,7 +30,7 @@ npm run dev
 
 ## Checks
 
-Playwright runs a Chromium guest journey and captures review screenshots in CI.
+Playwright runs two Chromium journeys: guest exploration/gifts/settings and home furniture drag/save/reload. CI captures review screenshots.
 
 ```bash
 npm test
@@ -45,6 +45,7 @@ npm run preview
 |---|---|
 | WASD / Arrow keys | Move in isometric directions |
 | Mouse click | Find a walkable route to a tile |
+| My Home button | Open your personal home directly |
 | E | Interact with a nearby building or landmark |
 | Drag furniture | Reposition an item inside My Home |
 | Save room | Persist the current home arrangement |
