@@ -1,7 +1,7 @@
 # Project status
 
 **Milestone:** 2 — isometric movement foundation  
-**Status:** Implemented on feature branch; CI verification pending.
+**Status:** Automated tests and production build passed in GitHub Actions on 2026-12-14.
 
 ## Milestone 1
 - React + TypeScript + Vite shell and Phaser integration.
@@ -23,4 +23,10 @@
 - Mobile/touch controls, audio, accessibility, save data, and performance optimization.
 - Browser-based end-to-end testing and deployment verification.
 
-Do not mark this milestone release-ready until GitHub Actions passes and the game is manually checked in a browser.
+## Verification
+- `npm test`: passed in GitHub Actions.
+- `npm run build`: passed in GitHub Actions.
+- Manual browser gameplay and responsive layout checks: not yet performed.
+- Deployment: not yet performed.
+
+The milestone is build-verified, not yet visually or release verified.
