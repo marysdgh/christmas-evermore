@@ -15,6 +15,7 @@ test('guest can enter Evermore, change weather, and keep local gifts and setting
   await page.getByRole('button', { name: /Enter the village/ }).click();
   await expect(page.locator('.hud-title')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('canvas')).toBeVisible();
+  await page.screenshot({ path: 'test-results/evermore-village.png', fullPage: true });
 
   await page.getByRole('button', { name: 'Change snowfall intensity' }).click();
   await expect(page.locator('.weather-button')).toContainText('Winter storm');
@@ -26,6 +27,7 @@ test('guest can enter Evermore, change weather, and keep local gifts and setting
   await page.getByRole('button', { name: /Gifts/ }).click();
   await page.getByRole('button', { name: 'Wrap a little gift' }).click();
   await expect(page.locator('.personal-panel')).toContainText('A little star');
+  await page.screenshot({ path: 'test-results/evermore-gift-shelf.png', fullPage: true });
   await page.getByRole('button', { name: 'Open gift' }).click();
   await expect(page.locator('.personal-panel')).toContainText('Already opened');
 
@@ -35,5 +37,6 @@ test('guest can enter Evermore, change weather, and keep local gifts and setting
   await expect(page.locator('.weather-button')).toContainText('Winter storm');
   await page.getByRole('button', { name: /Gifts/ }).click();
   await expect(page.locator('.personal-panel')).toContainText('Already opened');
+  await page.screenshot({ path: 'test-results/evermore-restored-guest.png', fullPage: true });
   expect(pageErrors).toEqual([]);
 });
