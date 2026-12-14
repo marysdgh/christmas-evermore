@@ -18,7 +18,7 @@ describe('isometric world coordinates', () => {
     const blocked = new Set([tileKey({ x: 3, y: 4 })]);
     expect(isBlocked({ x: 3, y: 4 }, blocked)).toBe(true);
     expect(isBlocked({ x: 4, y: 4 }, blocked)).toBe(false);
-    expect(isBlocked({ x: 16, y: 4 }, blocked)).toBe(true);
+    expect(isBlocked({ x: 22, y: 4 }, blocked)).toBe(true);
   });
   it('sorts lower tiles in front of upper tiles', () => {
     expect(depthFor({ x: 8, y: 8 })).toBeGreaterThan(depthFor({ x: 8, y: 7 }));
