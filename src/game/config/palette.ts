@@ -1,0 +1,2 @@
+export const palette = { midnight:0x26384a, evergreen:0x405b50, snow:0xf1e5cf, gold:0xb98b52, cranberry:0xa9574c, warm:0xf5c77b } as const;
+export const world = { width:1800, height:1250, playerSpeed:190, spawn:{x:900,y:860}, hearth:{x:1120,y:440} } as const;
