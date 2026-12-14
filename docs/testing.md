@@ -3,21 +3,28 @@
 ## Automated checks
 
 - `npm test` runs Vitest.
-- The current configuration test checks that the player spawn remains inside the world bounds and that shared palette values remain stable.
+- Isometric tests cover projection round-trips, map bounds, blocking, and depth ordering.
+- Pathfinding tests cover obstacle avoidance, blocked destinations, and unreachable goals.
+- Weather tests verify supported modes and increasing particle density/speed.
+- Railway tests verify movement along and across route segments.
 - `npm run build` runs TypeScript project checks and the Vite production build.
+- GitHub Actions reports npm dependency vulnerabilities.
 
 ## Manual gameplay checklist
 
 1. Open the app and confirm the snow globe entrance is visible.
-2. Select **Enter the village** and confirm the transition reveals the village scene.
-3. Move using WASD or arrow keys.
-4. Click a location in the world and confirm click-to-move.
-5. Confirm the player does not walk through the initial building collision rectangles.
-6. Approach The Hearth and press E.
-7. Confirm a separate interior composition appears.
-8. Select **Return to village** and confirm the player returns outside.
-9. Resize the browser and verify the canvas remains visible.
+2. Enter the village and inspect the isometric ground and central tree.
+3. Move using WASD and arrow keys; confirm movement follows isometric directions.
+4. Click destinations on both sides of buildings and verify the character routes around blocked tiles.
+5. Visit The Hearth, bakery, gift shop, workshop, station, and Santa's residence; confirm each opens its own interior.
+6. Exit each interior and confirm the player returns to the saved exterior position.
+7. Find Santa and confirm the greeting interaction.
+8. Observe the train moving along the railway and pausing at the station.
+9. Cycle Gentle Snow, Snowfall, and Winter Storm; confirm visible differences.
+10. Inspect the lake, forest, residential district, and tree.
+11. Resize to desktop, tablet, and mobile viewports.
+12. Reload and verify the globe and initial world still initialize without console errors.
 
 ## Verification status
 
-These checks are documented but have not yet been executed in a browser or local Node environment from this GitHub-only session. Do not treat them as passing until run.
+Automated checks for previous milestones have passed. Milestone 3 CI is pending. The manual browser checklist, mobile touch testing, Playwright journeys, visual screenshot review, and deployment checks have not yet been executed.
