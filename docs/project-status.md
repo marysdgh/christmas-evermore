@@ -32,14 +32,15 @@
 - Vitest: 19 tests passed in GitHub Actions.
 - TypeScript and Vite production build: passed.
 - Dependency audit: zero reported vulnerabilities.
-- Playwright Chromium guest journey: passed; screenshots are retained as a CI artifact.
-- Manual furniture drag testing, responsive/mobile testing, visual review, performance measurement, and deployment: not yet performed.
+- Playwright Chromium: both guest journeys passed, including furniture drag, save, reload, and restored layout.
+- CI screenshots were reviewed; the scene remains procedural vector art.
+- Manual cross-device/mobile testing, accessibility review, performance measurement, and deployment: not yet performed.
 
 ## Still outstanding
 - Secure accounts, profiles, backend persistence, cross-device synchronization, and authorization.
 - Real gift delivery between users, inventory economy, and privacy controls.
 - Hand-painted production art and directional character animations.
 - Ice skating, train boarding, sleigh/reindeer, mobile touch controls, audio, accessibility.
-- Multiplayer, moderation, seasonal events, Playwright journeys, visual review, performance measurement, and deployment.
+- Multiplayer, moderation, seasonal events, manual mobile/touch review, performance measurement, and deployment.
 
 Guest data is stored locally in the browser only. It is not an account system or a secure cross-device backup.
