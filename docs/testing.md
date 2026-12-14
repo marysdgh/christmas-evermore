@@ -7,24 +7,24 @@
 - Pathfinding tests cover obstacle avoidance, blocked destinations, and unreachable goals.
 - Weather tests verify supported modes and increasing particle density/speed.
 - Railway tests verify movement along and across route segments.
+- Guest data tests cover home save/reload, furniture overlap and bounds, malformed storage recovery, unique footprints, gifts, and settings.
 - `npm run build` runs TypeScript project checks and the Vite production build.
 - GitHub Actions reports npm dependency vulnerabilities.
 
 ## Manual gameplay checklist
 
-1. Open the app and confirm the snow globe entrance is visible.
-2. Enter the village and inspect the isometric ground and central tree.
-3. Move using WASD and arrow keys; confirm movement follows isometric directions.
-4. Click destinations on both sides of buildings and verify the character routes around blocked tiles.
-5. Visit The Hearth, bakery, gift shop, workshop, station, and Santa's residence; confirm each opens its own interior.
-6. Exit each interior and confirm the player returns to the saved exterior position.
-7. Find Santa and confirm the greeting interaction.
-8. Observe the train moving along the railway and pausing at the station.
-9. Cycle Gentle Snow, Snowfall, and Winter Storm; confirm visible differences.
-10. Inspect the lake, forest, residential district, and tree.
+1. Enter the village and inspect the expanded isometric map.
+2. Visit all six building interiors and return to the exterior.
+3. Observe the train route and weather modes.
+4. Visit **My Home** in the residential district.
+5. Add each furniture type and drag items to new positions.
+6. Attempt to overlap items and move them outside the room; confirm invalid placements are rejected.
+7. Save the room, leave, re-enter, and confirm the layout is restored.
+8. Open Footprints and confirm visits and saved layouts appear.
+9. Create a gift, open it, and confirm its state remains after reload.
+10. Change weather, reload, and confirm the preference is restored.
 11. Resize to desktop, tablet, and mobile viewports.
-12. Reload and verify the globe and initial world still initialize without console errors.
 
 ## Verification status
 
-Automated checks for previous milestones have passed. Milestone 3 CI is pending. The manual browser checklist, mobile touch testing, Playwright journeys, visual screenshot review, and deployment checks have not yet been executed.
+Previous milestone tests and builds passed. Milestone 4 CI is pending. Manual browser drag testing, Playwright journeys, visual screenshot review, mobile touch testing, and deployment checks have not yet been executed.
