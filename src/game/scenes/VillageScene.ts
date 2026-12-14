@@ -124,14 +124,14 @@ export class VillageScene extends Phaser.Scene {
     const g=this.add.graphics();
     const paths:GridPoint[][]=[
       [{x:11,y:15},{x:11,y:12},{x:11,y:10},{x:11,y:8}],
-      [{x:11,y:8},{x:10,y:8},{x:9,y:8},{x:8,y:8},{x:7,y:8}],
-      [{x:11,y:8},{x:12,y:8},{x:13,y:7},{x:14,y:7}],
-      [{x:11,y:8},{x:13,y:9},{x:15,y:10},{x:16,y:10}],
-      [{x:11,y:9},{x:9,y:11},{x:8,y:12},{x:7,y:13}],
-      [{x:11,y:7},{x:11,y:5},{x:11,y:4},{x:11,y:3}],
+      [{x:11,y:8},{x:10,y:8},{x:9,y:8},{x:8,y:8},{x:8,y:9}],
+      [{x:11,y:8},{x:12,y:8},{x:13,y:7},{x:13,y:8}],
+      [{x:11,y:8},{x:13,y:9},{x:15,y:10},{x:15,y:11}],
+      [{x:11,y:9},{x:9,y:11},{x:8,y:12},{x:8,y:14}],
+      [{x:11,y:7},{x:11,y:5},{x:11,y:4},{x:12,y:4}],
       [{x:15,y:10},{x:16,y:12},{x:16,y:14}],
       [{x:14,y:6},{x:16,y:5},{x:18,y:5},{x:19,y:5}],
-      [{x:16,y:8},{x:18,y:9},{x:19,y:10}],
+      [{x:16,y:8},{x:18,y:9},{x:20,y:9}],
     ];
     paths.forEach(path=>{const p=path.map(gridToScreen);g.lineStyle(25,0xc3d0cb,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();g.lineStyle(17,0xf6f0df,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();});
     this.worldLayer.add(g);
