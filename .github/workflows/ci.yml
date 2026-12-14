@@ -2,10 +2,9 @@ name: CI
 on:
   pull_request:
   push:
-    branches: [main, milestone-1, milestone-2-isometric]
+    branches: [milestone-1, milestone-2-rebased, milestone-3-living-world]
 jobs:
   verify:
-    if: ${{ hashFiles('package.json') != '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
