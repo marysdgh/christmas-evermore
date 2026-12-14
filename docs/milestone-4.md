@@ -18,9 +18,11 @@
 - If browser storage is unavailable, the current session can still run, but persistent save actions report that storage is unavailable.
 
 ## Verification
-- Automated unit tests cover layout persistence, placement validation, malformed storage recovery, footprints, gifts, and guest settings.
-- CI is pending for this milestone.
-- Browser drag interactions, reload persistence, mobile behavior, and visual inspection still require manual verification.
+- GitHub Actions passed on 2026-12-14.
+- Vitest: 19 tests passed.
+- TypeScript and Vite production build: passed.
+- npm audit: zero vulnerabilities.
+- Browser drag interactions, reload persistence, mobile behavior, visual inspection, Playwright journeys, and deployment remain outstanding.
 
 ## Known limitations
 - Furniture is procedural vector artwork.
