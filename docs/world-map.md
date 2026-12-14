@@ -1,16 +1,46 @@
-# World map — initial layout
+# World map — Living World milestone
 
-The first playable area is a compact snowy village centered on the Wishing Tree and the square.
+The world uses a diamond-grid isometric projection.
 
-| Landmark | Approximate world position | Purpose |
+## Projection
+
+- Tile size: 88 × 44 screen pixels.
+- Grid dimensions: 22 columns × 18 rows.
+- Map origin: (1100, 120).
+- Player spawn: grid (11, 15).
+
+```
+screenX = 1100 + (gridX - gridY) × 44
+screenY = 120 + (gridX + gridY) × 22
+```
+
+The inverse transform is implemented in `src/game/world/isometric.ts`. Display depth is derived from the sum of grid coordinates, with a small x tie-breaker.
+
+## Locations
+
+| Landmark | Grid tile | Function |
 |---|---:|---|
-| Village Square / Wishing Tree | (900, 625) | Main navigation landmark |
-| The Hearth | (1120, 440) | First enterable building and interior |
-| Christmas Bakery | (610, 540) | Exterior landmark |
-| Gift Shop | (1250, 760) | Exterior landmark |
-| Santa's Workshop | (500, 830) | Exterior landmark |
-| Forest edges | (250–1500, 300–1040) | Visual boundary and atmosphere |
+| Village Square / Wishing Tree | (11, 8) | Central navigation landmark |
+| The Hearth | (14, 7) | Community interior |
+| Christmas Bakery | (7, 8) | Bakery interior |
+| Gift Emporium | (16, 10) | Gift shop interior |
+| Santa's Workshop | (7, 13) | Workshop interior |
+| Evermore Station | (11, 3) | Ticket hall and railway stop |
+| Frozen Lake | (18, 14) | Frozen water environment |
+| Enchanted Forest | (19, 5) | Snowy trees and magical lights |
+| Santa's Residence | (19, 10) | Independent residence interior |
+| Santa Claus | (20, 8) | NPC greeting interaction |
 
-World bounds: 1800 × 1250. Player spawn: (900, 860).
+Residential cottages occupy the western and southern edges of the village.
 
-The initial road network branches from the central square toward the Hearth, bakery, and southern district. Building collision rectangles are defined in the scene. The map is a first milestone layout, not the full required geography; railway, frozen lake, residential district, Santa's residence, and enchanted forest exploration remain future milestones.
+## Transportation
+
+The train follows the closed route defined in `src/game/world/railway.ts`. It moves continuously, pauses at the station, then continues around the village. Railway geometry is drawn from the same route data.
+
+## Walkability and collisions
+
+Building footprints and solid lake/forest tiles are represented in `blockedTiles` in `src/game/world/landmarks.ts`. Click-to-move uses breadth-first search over four-neighbour grid cells. Keyboard movement uses isometric grid axes.
+
+## Current limitations
+
+The current map is a compact playable region, not the final world scale. The lake is a scenic landmark, not yet an ice-skating activity. The train is an animated environmental entity; boarding and passenger travel are not yet implemented. Some forest edges remain visual boundaries rather than a fully navigable forest biome.
