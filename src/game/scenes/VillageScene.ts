@@ -36,6 +36,10 @@ export class VillageScene extends Phaser.Scene {
   private readonly enterHandler = () => this.enterVillage();
   private readonly exitHandler = () => this.exitInterior();
   private readonly homeHandler = () => this.scene.restart();
+  private readonly visitHomeHandler = () => {
+    const home = landmarks.find((landmark) => landmark.id === 'my-home');
+    if (home) this.enterInterior(home);
+  };
   private readonly homeAddHandler = (kind: string) => this.addHomeFurniture(kind);
   private readonly homeSaveHandler = () => this.saveHomeFurniture();
   private readonly weatherHandler = (value: string) => {
@@ -53,6 +57,7 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.on('world:enter', this.enterHandler);
     this.game.events.on('world:exit', this.exitHandler);
     this.game.events.on('world:home', this.homeHandler);
+    this.game.events.on('world:home:visit', this.visitHomeHandler);
     this.game.events.on('world:weather', this.weatherHandler);
     this.game.events.on('world:home:add-furniture', this.homeAddHandler);
     this.game.events.on('world:home:save', this.homeSaveHandler);
@@ -64,6 +69,7 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.off('world:enter', this.enterHandler);
     this.game.events.off('world:exit', this.exitHandler);
     this.game.events.off('world:home', this.homeHandler);
+    this.game.events.off('world:home:visit', this.visitHomeHandler);
     this.game.events.off('world:weather', this.weatherHandler);
     this.game.events.off('world:home:add-furniture', this.homeAddHandler);
     this.game.events.off('world:home:save', this.homeSaveHandler);
