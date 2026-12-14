@@ -1,7 +1,7 @@
 # Project status
 
 **Milestone:** 4 — Personal Christmas (guest mode)  
-**Status:** Implemented on feature branch; CI verification pending.
+**Status:** Automated tests and production build passed in GitHub Actions on 2026-12-14.
 
 ## Milestone 1 — Foundation
 - React + TypeScript + Vite shell and Phaser integration.
@@ -24,9 +24,15 @@
 - Personal home interior and editable furniture: armchair, table, tree, gift, bookshelf.
 - Drag, snap, bounds, and overlap validation.
 - Save/reload home arrangement on the current device.
-- Footprints timeline for visited places and saved home layouts.
+- Footprints timeline for visited places and saved home arrangements.
 - Local gift shelf with create/open actions.
 - Persisted weather preference.
+
+## Verification
+- Vitest: 19 tests passed in GitHub Actions.
+- TypeScript and Vite production build: passed.
+- Dependency audit: zero reported vulnerabilities.
+- Manual browser drag testing, responsive/mobile testing, Playwright journeys, visual review, performance measurement, and deployment: not yet performed.
 
 ## Still outstanding
 - Secure accounts, profiles, backend persistence, cross-device synchronization, and authorization.
@@ -34,11 +40,5 @@
 - Hand-painted production art and directional character animations.
 - Ice skating, train boarding, sleigh/reindeer, mobile touch controls, audio, accessibility.
 - Multiplayer, moderation, seasonal events, Playwright journeys, visual review, performance measurement, and deployment.
-
-## Verification
-- Previous milestones: tests and production build passed in GitHub Actions.
-- Milestone 3 dependency audit after Vitest upgrade: zero reported vulnerabilities.
-- Milestone 4: awaiting CI.
-- Browser-based drag testing, responsive/mobile testing, and deployment have not yet been performed.
 
 Guest data is stored locally in the browser only. It is not an account system or a secure cross-device backup.
