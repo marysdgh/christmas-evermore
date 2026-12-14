@@ -1,8 +1,10 @@
 # Implementation roadmap
 
-1. Playable foundation: globe, village, player, movement, camera, snowfall, first interior.
-2. Formal isometric grid, depth sorting, navigation and collisions.
-3. Original hand-painted asset pipeline and responsive touch controls.
-4. Railway/train, frozen lake, residential district, Santa's residence and enchanted forest.
-5. Functional interiors, persistence, audio, accessibility, tests and deployment.
-6. Social and multiplayer systems only after the offline core is stable.
+1. **Foundation:** globe, React/Phaser integration, first playable village and interior.
+2. **Playable Village:** isometric projection, depth sorting, collision, routing, and interactions.
+3. **Living World:** train, railway station, lake, forest, Santa, expanded interiors, weather, and day/night foundation.
+4. **Personal Christmas:** secure accounts, settings persistence, personal home, inventory, gifts, and Footprints.
+5. **Multiplayer:** The Hearth presence, player synchronization, messaging, moderation, and seasonal events.
+6. **Release:** hand-painted assets, audio, mobile controls, accessibility, Playwright journeys, performance, security, and deployment.
+
+Each milestone must pass its acceptance gate before the next is described as tested. Features requiring paid infrastructure or external accounts remain out of scope until approved.
