@@ -20,6 +20,7 @@ export const landmarks: Landmark[] = [
   { id: 'frozen-lake', title: 'FROZEN LAKE', subtitle: 'The ice glimmers beneath the winter sky.', tile: { x: 18, y: 14 }, color: 0x83b8c5, kind: 'lake', interactable: true },
   { id: 'enchanted-forest', title: 'ENCHANTED FOREST', subtitle: 'Tiny lights flicker between the old trees.', tile: { x: 19, y: 5 }, color: 0x416b55, kind: 'forest', interactable: true },
   { id: 'santa-residence', title: 'SANTA\'S RESIDENCE', subtitle: 'A little warmth glows behind the frosted windows.', tile: { x: 19, y: 10 }, color: 0x9d4c43, kind: 'building', interactable: true },
+  { id: 'my-home', title: 'MY HOME', subtitle: 'A little place to make your own.', tile: { x: 4, y: 12 }, color: 0x647d86, kind: 'building', interactable: true },
   { id: 'santa', title: 'SANTA CLAUS', subtitle: 'Ho ho ho! Welcome to Evermore, friend.', tile: { x: 20, y: 8 }, color: 0xa9574c, kind: 'npc', interactable: true },
 ];
 
