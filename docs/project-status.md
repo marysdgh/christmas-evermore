@@ -32,7 +32,8 @@
 - Vitest: 19 tests passed in GitHub Actions.
 - TypeScript and Vite production build: passed.
 - Dependency audit: zero reported vulnerabilities.
-- Manual browser drag testing, responsive/mobile testing, Playwright journeys, visual review, performance measurement, and deployment: not yet performed.
+- Playwright Chromium guest journey: passed; screenshots are retained as a CI artifact.
+- Manual furniture drag testing, responsive/mobile testing, visual review, performance measurement, and deployment: not yet performed.
 
 ## Still outstanding
 - Secure accounts, profiles, backend persistence, cross-device synchronization, and authorization.
