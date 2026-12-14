@@ -40,3 +40,49 @@ test('guest can enter Evermore, change weather, and keep local gifts and setting
   await page.screenshot({ path: 'test-results/evermore-restored-guest.png', fullPage: true });
   expect(pageErrors).toEqual([]);
 });
+
+
+test('guest can furnish, drag, save, and restore My Home', async ({ page }) => {
+  await page.addInitScript(() => localStorage.clear());
+  await page.goto('/');
+  await page.getByRole('button', { name: /Enter the village/ }).click();
+  await expect(page.locator('.hud-title')).toBeVisible({ timeout: 15_000 });
+
+  await page.getByRole('button', { name: /My Home/ }).click();
+  await expect(page.locator('.interior-hud')).toContainText('MY HOME');
+  await page.getByRole('button', { name: /Armchair/ }).click();
+
+  const canvas = page.locator('canvas');
+  const bounds = await canvas.boundingBox();
+  expect(bounds).not.toBeNull();
+  const zoom = Math.min(bounds!.width / 1350, bounds!.height / 800, 1);
+  const from = {
+    x: bounds!.x + bounds!.width / 2 + (680 - 1100) * zoom,
+    y: bounds!.y + bounds!.height / 2 + (514 - 580) * zoom,
+  };
+  const to = {
+    x: bounds!.x + bounds!.width / 2 + (970 - 1100) * zoom,
+    y: bounds!.y + bounds!.height / 2 + (514 - 580) * zoom,
+  };
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.up();
+
+  await page.getByRole('button', { name: 'Save room' }).click();
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('christmas-evermore:guest:home:v1');
+    return raw ? JSON.parse(raw).items[0]?.x : null;
+  })).toBe(4);
+
+  await page.reload();
+  await page.getByRole('button', { name: /Enter the village/ }).click();
+  await expect(page.locator('.hud-title')).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: /My Home/ }).click();
+  await expect(page.locator('.interior-hud')).toContainText('MY HOME');
+  await expect.poll(() => page.evaluate(() => {
+    const raw = localStorage.getItem('christmas-evermore:guest:home:v1');
+    return raw ? JSON.parse(raw).items[0]?.x : null;
+  })).toBe(4);
+  await page.screenshot({ path: 'test-results/evermore-personal-home.png', fullPage: true });
+});
