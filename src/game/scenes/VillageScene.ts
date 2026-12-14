@@ -368,7 +368,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private addHomeFurniture(kindValue: string) {
-    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home')return;
+    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home'){this.game.events.emit('world:hint','Open My Home before adding furniture.');return;}
     const kinds: FurnitureKind[]=['armchair','table','tree','gift','bookshelf'];
     if(!kinds.includes(kindValue as FurnitureKind))return;
     const spots=[{x:2,y:2},{x:4,y:2},{x:6,y:2},{x:8,y:2},{x:2,y:4},{x:4,y:4},{x:6,y:4},{x:8,y:4},{x:2,y:6},{x:4,y:6},{x:6,y:6},{x:8,y:6}];
@@ -416,7 +416,7 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private saveHomeFurniture() {
-    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home')return;
+    if(this.mode!=='interior'||this.activeInterior?.id!=='my-home'){this.game.events.emit('world:hint','Open My Home before saving your room.');return;}
     const storage=getBrowserStorage();
     if(!storage){this.game.events.emit('world:hint','Browser storage is unavailable; this layout cannot be saved.');return;}
     saveHomeLayout(storage,this.homeLayout);
