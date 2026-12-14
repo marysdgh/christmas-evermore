@@ -5,7 +5,7 @@ import { findPath } from '../world/pathfinding';
 import { advanceRoute, TRAIN_ROUTE } from '../world/railway';
 import { depthFor, gridToScreen, isBlocked, MAP_HEIGHT, MAP_WIDTH, screenToGrid, tileKey, type GridPoint } from '../world/isometric';
 import { isWeatherMode, weatherPresets, type WeatherMode } from '../world/weather';
-import { addFurniture, DEFAULT_HOME, getBrowserStorage, loadHomeLayout, recordFootprint, saveHomeLayout, type FurnitureKind, type HomeLayout } from '../personal/guest-data';
+import { addFurniture, canPlaceFurniture, DEFAULT_HOME, getBrowserStorage, loadHomeLayout, recordFootprint, saveHomeLayout, type FurnitureKind, type HomeLayout } from '../personal/guest-data';
 
 type Mode = 'globe' | 'village' | 'interior';
 const SPAWN: GridPoint = { x: 11, y: 15 };
@@ -391,7 +391,21 @@ export class VillageScene extends Phaser.Scene {
       }else{
         g.fillStyle(0x76513d);g.fillRect(-40,-45,80,90);g.fillStyle(0xead8b9);for(let i=0;i<3;i++)g.fillRect(-32,-34+i*27,64,6);g.fillStyle(0xa9574c);g.fillRect(-22,-25,20,18);g.fillStyle(0x416b55);g.fillRect(6,2,20,18);
       }
-      object.add(g);this.interiorLayer!.add(object);this.homeFurniture.push(object);
+      object.add(g);
+      object.setInteractive(new Phaser.Geom.Rectangle(-52,-52,104,104),Phaser.Geom.Rectangle.Contains);
+      this.input.setDraggable(object);
+      object.on('drag',(_pointer:Phaser.Input.Pointer,dragX:number,dragY:number)=>object.setPosition(dragX,dragY));
+      object.on('dragend',()=>{
+        const x=Phaser.Math.Clamp(Math.round((object.x-390)/145),0,9),y=Phaser.Math.Clamp(Math.round((object.y-350)/82),0,7);
+        const current=this.homeLayout.items.find(entry=>entry.id===item.id);
+        if(!current)return;
+        const moved={...current,x,y};
+        const remaining={version:1 as const,items:this.homeLayout.items.filter(entry=>entry.id!==item.id)};
+        if(canPlaceFurniture(remaining,moved)){this.homeLayout={version:1,items:[...remaining.items,moved]};this.game.events.emit('world:hint','Furniture moved. Save your room to keep the arrangement.');}
+        else this.game.events.emit('world:hint','That spot is already occupied. The furniture was returned.');
+        this.drawHomeFurniture();
+      });
+      this.interiorLayer!.add(object);this.homeFurniture.push(object);
     });
   }
 
