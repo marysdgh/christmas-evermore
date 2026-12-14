@@ -142,7 +142,7 @@ export class VillageScene extends Phaser.Scene {
       [{x:15,y:10},{x:16,y:12},{x:16,y:14}],
       [{x:14,y:6},{x:16,y:5},{x:18,y:5},{x:19,y:5}],
       [{x:16,y:8},{x:18,y:9},{x:20,y:9}],
-      [{x:11,y:8},{x:8,y:10},{x:6,y:11},{x:5,y:12}],
+      [{x:11,y:8},{x:8,y:10},{x:6,y:11},{x:3,y:13}],
     ];
     paths.forEach(path=>{const p=path.map(gridToScreen);g.lineStyle(25,0xc3d0cb,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();g.lineStyle(17,0xf6f0df,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();});
     this.worldLayer.add(g);
