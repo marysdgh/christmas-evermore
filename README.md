@@ -73,5 +73,6 @@ docs/
 - [Deployment](docs/deployment.md)
 - [Technical risks](docs/technical-risks.md)
 - [Project status](docs/project-status.md)
+- [Milestone 3 report](docs/milestone-3.md)
 
 The project is not release-ready until CI passes, browser gameplay is manually inspected, and deployment is verified.
