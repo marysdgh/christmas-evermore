@@ -129,24 +129,27 @@ export class VillageScene extends Phaser.Scene {
     for(let i=0;i<75;i++){const f=this.add.circle(Phaser.Math.Between(120,1680),Phaser.Math.Between(70,960),Phaser.Math.Between(1,2),0xffffff,Phaser.Math.FloatBetween(.25,.75));f.setDepth(3000);this.snow.push(f);}
   }
 
-  private onWorldClick(pointer:Phaser.Input.Pointer) {
-    if(this.mode!=='village')return;
-    const point=this.cameras.main.getWorldPoint(pointer.x,pointer.y),tile=screenToGrid(point),next={x:Math.round(tile.x),y:Math.round(tile.y)};
-    if(isBlocked(next,blockedTiles)){this.game.events.emit('world:hint','That path is covered. Try another snowy tile.');return;}
-    this.target=next;
+  private onWorldClick(pointer: Phaser.Input.Pointer) {
+    if (this.mode !== 'village') return;
+    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+    const tile = screenToGrid(point);
+    const destination = { x: Math.round(tile.x), y: Math.round(tile.y) };
+    this.path = findPath(this.playerTile, destination, blockedTiles);
+    if (!this.path.length) {
+      this.game.events.emit('world:hint', 'There is no clear path to that spot.');
+    }
   }
 
-  update(_time:number,delta:number) {
-    if(this.mode!=='village')return;
-    const dt=Math.min(delta/1000,.05);let dx=0,dy=0;
-    if(this.cursors.left.isDown||this.keys.A.isDown)dx--;
-    if(this.cursors.right.isDown||this.keys.D.isDown)dx++;
-    if(this.cursors.up.isDown||this.keys.W.isDown)dy--;
-    if(this.cursors.down.isDown||this.keys.S.isDown)dy++;
+  update(_time: number, delta: number) {
+    if (this.mode !== 'village') return;
+    const dt = Math.min(delta / 1000, 0.05);
+    let dx = 0;
+    let dy = 0;
     if (this.cursors.left.isDown || this.keys.A.isDown) { dx -= 1; dy += 1; }
     if (this.cursors.right.isDown || this.keys.D.isDown) { dx += 1; dy -= 1; }
     if (this.cursors.up.isDown || this.keys.W.isDown) { dx -= 1; dy -= 1; }
     if (this.cursors.down.isDown || this.keys.S.isDown) { dx += 1; dy += 1; }
+
     if (dx || dy) {
       this.path = [];
       const length = Math.hypot(dx, dy);
@@ -166,10 +169,17 @@ export class VillageScene extends Phaser.Scene {
         this.moveBy((tx / distance) * SPEED * dt, (ty / distance) * SPEED * dt);
       }
     }
-    this.snow.forEach(f=>{f.y+=24*dt;f.x+=Math.sin(f.y*.01)*5*dt;if(f.y>990){f.y=55;f.x=Phaser.Math.Between(120,1680);}});
-    const near=Phaser.Math.Distance.Between(this.playerTile.x,this.playerTile.y,landmarks[0].tile.x,landmarks[0].tile.y)<1.8;
-    if(near)this.game.events.emit('world:hint','Press E to step inside The Hearth.');
-    if(Phaser.Input.Keyboard.JustDown(this.keys.E))this.interact();
+
+    this.snow.forEach((flake) => {
+      flake.y += 24 * dt;
+      flake.x += Math.sin(flake.y * 0.01) * 5 * dt;
+      if (flake.y > 990) { flake.y = 55; flake.x = Phaser.Math.Between(120, 1680); }
+    });
+
+    const hearth = landmarks[0].tile;
+    const nearHearth = Phaser.Math.Distance.Between(this.playerTile.x, this.playerTile.y, hearth.x, hearth.y) < 1.8;
+    if (nearHearth) this.game.events.emit('world:hint', 'Press E to step inside The Hearth.');
+    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.interact();
   }
 
   private moveBy(dx:number,dy:number) {
