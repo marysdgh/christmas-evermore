@@ -1,23 +1,48 @@
-# Architecture — Milestone 1
+# Architecture — Milestones 1–4
 
 ## Runtime
 
-- **React**: application chrome, overlays, mode-aware HUD, and accessible HTML controls.
-- **Phaser 3**: canvas rendering, scene lifecycle, world drawing, pointer and keyboard input, camera follow, movement, collision checks, and snow animation.
-- **TypeScript**: strict application and game source.
-- **Vite**: local development and static production build.
+- **React** owns application chrome, overlays, mode-aware HUD, guest journal, gift shelf, and accessible HTML controls.
+- **Phaser 3** owns the globe, world rendering, scene lifecycle, movement, collision checks, railway entity, weather particles, interiors, and furniture interaction.
+- **TypeScript** defines shared data contracts and game systems.
+- **Vite** provides local development and static production builds.
 
 ## Boundaries
 
-React communicates with the game through a small event bridge on the Phaser game event emitter:
+React and Phaser communicate through typed-by-convention events on the Phaser game event emitter.
 
-- React to Phaser: `world:enter`, `world:exit`, `world:home`.
-- Phaser to React: `world:mode`, `world:hint`.
+React to Phaser:
+- `world:enter`
+- `world:exit`
+- `world:home`
+- `world:weather`
+- `world:home:add-furniture`
+- `world:home:save`
+
+Phaser to React:
+- `world:mode`
+- `world:hint`
+- `world:interior-title`
+- `world:weather:changed`
+- `world:footprint`
 
 React does not manipulate Phaser display objects or scene internals.
 
-## Game scene
+## Game systems
 
-`VillageScene` currently owns three modes: snow-globe entrance, village exploration, and The Hearth interior. The world palette and initial dimensions are centralized in `src/game/config/palette.ts`.
+- `src/game/world/isometric.ts`: projection, map bounds, tile keys, depth ordering.
+- `src/game/world/pathfinding.ts`: four-neighbour BFS for click-to-move.
+- `src/game/world/railway.ts`: reusable route interpolation for the train.
+- `src/game/world/weather.ts`: bounded weather presets.
+- `src/game/world/landmarks.ts`: world locations and blocked tiles.
+- `src/game/scenes/VillageScene.ts`: globe, world, interactions, interiors, train, weather, day/night, and home furniture rendering.
 
-The current projection is an illustrative top-down/isometric-inspired composition made from vector primitives. A formal tile projection and depth-sorted asset pipeline remain future work.
+## Guest data boundary
+
+`src/game/personal/guest-data.ts` defines versioned data contracts and pure validation/persistence functions. It stores only non-sensitive guest data in namespaced browser localStorage keys: home layouts, footprints, gift objects, and settings. There is no authentication, backend, cloud synchronization, or cross-device identity.
+
+Storage parsing is defensive and invalid entries are discarded. The game remains playable if browser storage is unavailable, but persistent save actions report that limitation.
+
+## Current limitations
+
+The scene is still procedural vector artwork. A production sprite/texture atlas, directional animation system, dedicated Phaser scenes for each interior, backend architecture, and multiplayer authority model remain future work.
