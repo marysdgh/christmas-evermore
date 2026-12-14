@@ -32,9 +32,10 @@ function isFurniture(value: unknown): value is FurnitureItem {
   const item = value as Record<string, unknown>;
   return typeof item.id === 'string' && item.id.length <= 80
     && ['armchair','table','tree','gift','bookshelf'].includes(String(item.kind))
-    && Number.isFinite(item.x) && Number.isFinite(item.y)
-    && Number(item.x) >= 0 && Number(item.x) <= 9
-    && Number(item.y) >= 0 && Number(item.y) <= 7;
+    && typeof item.x === 'number' && Number.isFinite(item.x)
+    && typeof item.y === 'number' && Number.isFinite(item.y)
+    && item.x >= 0 && item.x <= 9
+    && item.y >= 0 && item.y <= 7;
 }
 
 function isFootprint(value: unknown): value is Footprint {
