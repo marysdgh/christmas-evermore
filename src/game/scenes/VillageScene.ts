@@ -1,11 +1,13 @@
 import Phaser from 'phaser';
 import { palette } from '../config/palette';
-import { blockedTiles, landmarks } from '../world/landmarks';
+import { blockedTiles, landmarks, type Landmark } from '../world/landmarks';
 import { findPath } from '../world/pathfinding';
+import { advanceRoute, TRAIN_ROUTE } from '../world/railway';
 import { depthFor, gridToScreen, isBlocked, MAP_HEIGHT, MAP_WIDTH, screenToGrid, tileKey, type GridPoint } from '../world/isometric';
+import { isWeatherMode, weatherPresets, type WeatherMode } from '../world/weather';
 
 type Mode = 'globe' | 'village' | 'interior';
-const SPAWN: GridPoint = { x: 8, y: 10 };
+const SPAWN: GridPoint = { x: 11, y: 15 };
 const SPEED = 3.2;
 
 export class VillageScene extends Phaser.Scene {
@@ -13,15 +15,26 @@ export class VillageScene extends Phaser.Scene {
   private globe!: Phaser.GameObjects.Container;
   private worldLayer!: Phaser.GameObjects.Container;
   private interiorLayer?: Phaser.GameObjects.Container;
+  private nightOverlay?: Phaser.GameObjects.Graphics;
   private player!: Phaser.GameObjects.Container;
   private playerTile: GridPoint = { ...SPAWN };
+  private returnTile: GridPoint = { ...SPAWN };
   private path: GridPoint[] = [];
   private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private snow: Phaser.GameObjects.Arc[] = [];
+  private weatherMode: WeatherMode = 'normal';
+  private dayNightClock = 0;
+  private train!: Phaser.GameObjects.Container;
+  private trainSegment = 0;
+  private trainProgress = 0;
+  private trainPause = 0;
   private readonly enterHandler = () => this.enterVillage();
   private readonly exitHandler = () => this.exitInterior();
   private readonly homeHandler = () => this.scene.restart();
+  private readonly weatherHandler = (value: string) => {
+    if (isWeatherMode(value)) this.setWeather(value);
+  };
 
   constructor() { super('VillageScene'); }
 
@@ -34,6 +47,7 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.on('world:enter', this.enterHandler);
     this.game.events.on('world:exit', this.exitHandler);
     this.game.events.on('world:home', this.homeHandler);
+    this.game.events.on('world:weather', this.weatherHandler);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, this.cleanup, this);
   }
 
@@ -42,6 +56,7 @@ export class VillageScene extends Phaser.Scene {
     this.game.events.off('world:enter', this.enterHandler);
     this.game.events.off('world:exit', this.exitHandler);
     this.game.events.off('world:home', this.homeHandler);
+    this.game.events.off('world:weather', this.weatherHandler);
   }
 
   private setMode(mode: Mode, hint: string) {
@@ -79,43 +94,146 @@ export class VillageScene extends Phaser.Scene {
     const ground=this.add.graphics();
     const shades=[0xe8eee7,0xe0e9e3,0xd9e4df,0xeef0e7];
     for(let y=0;y<MAP_HEIGHT;y++)for(let x=0;x<MAP_WIDTH;x++){
-      const c=gridToScreen({x,y}),points=[new Phaser.Math.Vector2(c.x,c.y-24),new Phaser.Math.Vector2(c.x+48,c.y),new Phaser.Math.Vector2(c.x,c.y+24),new Phaser.Math.Vector2(c.x-48,c.y)];
-      ground.fillStyle(shades[(x*7+y*11)%4],1);ground.fillPoints(points,true);ground.lineStyle(1,0xb9c9c4,.35);ground.strokePoints(points,true);
+      const c=gridToScreen({x,y});
+      const points=[new Phaser.Math.Vector2(c.x,c.y-22),new Phaser.Math.Vector2(c.x+44,c.y),new Phaser.Math.Vector2(c.x,c.y+22),new Phaser.Math.Vector2(c.x-44,c.y)];
+      ground.fillStyle(shades[(x*7+y*11)%4],1);ground.fillPoints(points,true);ground.lineStyle(1,0xb9c9c4,.32);ground.strokePoints(points,true);
     }
-    this.worldLayer.add(ground);this.drawRoads();this.drawWishingTree();
-    landmarks.forEach(l=>this.drawHouse(l.tile,l.title,l.color));
-    this.playerTile={...SPAWN};this.player=this.makePlayer();this.worldLayer.add(this.player);this.player.setDepth(depthFor(this.playerTile));
-    this.spawnSnow();this.cameras.main.setBounds(110,60,1580,900);this.cameras.main.setZoom(Math.min(this.scale.width/1120,this.scale.height/700,1));this.cameras.main.centerOn(900,520);this.cameras.main.startFollow(this.player,true,.08,.08);
-    this.setMode('village','Explore Evermore. Use WASD or click a snowy tile to wander.');
+    this.worldLayer.add(ground);
+    this.nightOverlay=this.add.graphics();this.nightOverlay.fillStyle(0x15283a,1);this.nightOverlay.fillRect(300,40,1800,1050);this.nightOverlay.setAlpha(.07);this.worldLayer.add(this.nightOverlay);
+    this.drawRoads();
+    this.drawFrozenLake();
+    this.drawRailway();
+    this.drawWishingTree();
+    this.drawResidentialDistrict();
+    landmarks.forEach((landmark)=>{
+      if(landmark.kind==='building')this.drawHouse(landmark.tile,landmark.title,landmark.color);
+      if(landmark.kind==='forest')this.drawEnchantedForest(landmark.tile);
+      if(landmark.kind==='npc')this.drawSanta(landmark.tile);
+    });
+    this.playerTile={...SPAWN};this.player=this.makePlayer();this.worldLayer.add(this.player);this.player.setDepth(depthFor(this.playerTile)+2);
+    this.drawTrain();
+    this.spawnSnow();
+    this.cameras.main.setBounds(300,40,1800,1050);
+    this.cameras.main.setZoom(Math.min(this.scale.width/1350,this.scale.height/800,1));
+    this.cameras.main.centerOn(1100,570);
+    this.cameras.main.startFollow(this.player,true,.08,.08);
+    this.setMode('village','Evermore is alive tonight. Follow the lanterns and discover the village.');
   }
 
   private drawRoads() {
     const g=this.add.graphics();
     const paths:GridPoint[][]=[
-      [{x:8,y:10},{x:8,y:8},{x:8,y:6},{x:9,y:5},{x:10,y:4}],
-      [{x:8,y:7},{x:7,y:6},{x:6,y:5},{x:5,y:4}],
-      [{x:8,y:9},{x:9,y:10},{x:10,y:10},{x:11,y:9}],
-      [{x:7,y:9},{x:6,y:9},{x:5,y:9},{x:4,y:9}],
+      [{x:11,y:15},{x:11,y:12},{x:11,y:10},{x:11,y:8}],
+      [{x:11,y:8},{x:10,y:8},{x:9,y:8},{x:8,y:8},{x:7,y:8}],
+      [{x:11,y:8},{x:12,y:8},{x:13,y:7},{x:14,y:7}],
+      [{x:11,y:8},{x:13,y:9},{x:15,y:10},{x:16,y:10}],
+      [{x:11,y:9},{x:9,y:11},{x:8,y:12},{x:7,y:13}],
+      [{x:11,y:7},{x:11,y:5},{x:11,y:4},{x:11,y:3}],
+      [{x:15,y:10},{x:17,y:12},{x:18,y:14}],
+      [{x:14,y:6},{x:16,y:5},{x:18,y:5},{x:19,y:5}],
+      [{x:16,y:8},{x:18,y:9},{x:19,y:10}],
     ];
     paths.forEach(path=>{const p=path.map(gridToScreen);g.lineStyle(25,0xc3d0cb,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();g.lineStyle(17,0xf6f0df,1);g.beginPath();g.moveTo(p[0].x,p[0].y);p.slice(1).forEach(v=>g.lineTo(v.x,v.y));g.strokePath();});
     this.worldLayer.add(g);
   }
 
+  private drawRailway() {
+    const track=this.add.graphics();
+    for(let i=0;i<TRAIN_ROUTE.length-1;i++){
+      const a=gridToScreen(TRAIN_ROUTE[i]),b=gridToScreen(TRAIN_ROUTE[i+1]);
+      const dx=b.x-a.x,dy=b.y-a.y,length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
+      track.lineStyle(5,0x765d4a,1);track.lineBetween(a.x+nx*7,a.y+ny*7,b.x+nx*7,b.y+ny*7);track.lineBetween(a.x-nx*7,a.y-ny*7,b.x-nx*7,b.y-ny*7);
+      track.lineStyle(3,0xb28a5d,1);
+      for(let step=0.12;step<1;step+=0.18){const x=a.x+dx*step,y=a.y+dy*step;track.lineBetween(x-nx*12,y-ny*12,x+nx*12,y+ny*12);}
+    }
+    track.setDepth(2);this.worldLayer.add(track);
+    const station=gridToScreen({x:11,y:3});
+    this.worldLayer.add(this.add.text(station.x,station.y+80,'EVERMORE STATION',{fontFamily:'Georgia',fontSize:'11px',color:'#405b50',letterSpacing:2}).setOrigin(.5).setDepth(depthFor({x:11,y:3})+2));
+  }
+
+  private drawTrain() {
+    const p=gridToScreen(TRAIN_ROUTE[0]);this.train=this.add.container(p.x,p.y);
+    const g=this.add.graphics();
+    g.fillStyle(0x26384a,.2);g.fillEllipse(0,20,104,24);
+    g.fillStyle(0x9e3f3c);g.fillRoundedRect(-42,-20,84,38,9);
+    g.fillStyle(0x26384a);g.fillRoundedRect(-24,-43,48,28,6);
+    g.fillStyle(0xf5c77b);g.fillRect(-18,-36,12,12);g.fillRect(6,-36,12,12);
+    g.fillStyle(0xead8b9);g.fillRoundedRect(28,-9,24,27,5);
+    g.fillStyle(0xf5c77b);g.fillCircle(45,0,6);
+    g.fillStyle(0x26384a);g.fillCircle(-25,20,7);g.fillCircle(25,20,7);
+    this.train.add(g);this.train.setDepth(depthFor(TRAIN_ROUTE[0])+10);this.worldLayer.add(this.train);
+  }
+
+  private updateTrain(dt:number) {
+    if(this.trainPause>0){this.trainPause-=dt;return;}
+    const next=advanceRoute(TRAIN_ROUTE,this.trainSegment,this.trainProgress,dt*.85);
+    if(next.segment!==this.trainSegment&&next.segment===1)this.trainPause=2.4;
+    this.trainSegment=next.segment;this.trainProgress=next.progress;
+    const p=gridToScreen(next.point),from=gridToScreen(TRAIN_ROUTE[next.segment]),to=gridToScreen(TRAIN_ROUTE[next.segment+1]);
+    this.train.setPosition(p.x,p.y);this.train.setRotation(Math.atan2(to.y-from.y,to.x-from.x));this.train.setDepth(depthFor(next.point)+10);
+  }
+
+  private drawFrozenLake() {
+    const tile={x:18,y:14},p=gridToScreen(tile),lake=this.add.graphics();
+    lake.fillStyle(0x8a9ba8,.55);lake.fillEllipse(p.x,p.y+6,310,150);
+    lake.fillStyle(0x83b8c5,1);lake.fillEllipse(p.x,p.y,286,126);
+    lake.lineStyle(5,0xe7f0e9,.9);lake.strokeEllipse(p.x,p.y,286,126);
+    lake.lineStyle(2,0xffffff,.55);lake.lineBetween(p.x-95,p.y-22,p.x+55,p.y-42);lake.lineBetween(p.x-35,p.y+18,p.x+110,p.y+2);
+    lake.fillStyle(0xffffff,.7);lake.fillEllipse(p.x-60,p.y-18,54,9);lake.fillEllipse(p.x+65,p.y+22,42,7);
+    lake.setDepth(depthFor(tile)-10);this.worldLayer.add(lake);
+    for(let i=0;i<6;i++){const lamp=this.add.circle(p.x-125+i*50,p.y+72,4,palette.warm,.85).setDepth(depthFor(tile)+4);this.worldLayer.add(lamp);this.tweens.add({targets:lamp,alpha:.25,duration:900+i*120,repeat:-1,yoyo:true});}
+    this.worldLayer.add(this.add.text(p.x,p.y+112,'FROZEN LAKE',{fontFamily:'Georgia',fontSize:'13px',color:'#405b50',letterSpacing:3}).setOrigin(.5).setDepth(depthFor(tile)+5));
+  }
+
+  private drawEnchantedForest(center:GridPoint) {
+    const trees:GridPoint[]=[
+      {x:18,y:3},{x:20,y:3},{x:18,y:5},{x:20,y:5},{x:21,y:7},{x:17,y:7},{x:20,y:8},
+    ];
+    trees.forEach((tile,index)=>{
+      const p=gridToScreen(tile),tree=this.add.container(p.x,p.y),g=this.add.graphics(),scale=.72+(index%3)*.14;
+      g.fillStyle(0x684a35);g.fillRect(-5,5,10,38*scale);
+      for(let layer=0;layer<3;layer++){const w=(20+layer*11)*scale,y=-55*scale+layer*26*scale;g.fillStyle((index+layer)%2?0x315747:0x416b55);g.fillTriangle(-w,y+38*scale,0,y-18*scale,w,y+38*scale);g.fillStyle(0xeaf0e8,.92);g.fillTriangle(-w*.68,y+3*scale,0,y-18*scale,w*.68,y+3*scale);}
+      tree.add(g);tree.setDepth(depthFor(tile));this.worldLayer.add(tree);
+      if(index%2===0){const glow=this.add.circle(p.x+12,p.y-32,4,palette.warm,.95).setDepth(depthFor(tile)+2);this.worldLayer.add(glow);this.tweens.add({targets:glow,alpha:.15,scale:.7,duration:1100+index*130,repeat:-1,yoyo:true});}
+    });
+    const label=gridToScreen(center);this.worldLayer.add(this.add.text(label.x,label.y+115,'THE ENCHANTED FOREST',{fontFamily:'Georgia',fontSize:'12px',color:'#405b50',letterSpacing:2}).setOrigin(.5).setDepth(depthFor(center)+8));
+  }
+
+  private drawResidentialDistrict() {
+    this.drawHouse({x:3,y:10},'SNOWDROP COTTAGE',0x6b7d83);
+    this.drawHouse({x:4,y:14},'PINECONE HOUSE',0x9b7653);
+    this.drawHouse({x:8,y:16},'LANTERN LODGE',0x58745f);
+  }
+
   private drawWishingTree() {
-    const tile={x:8,y:6},p=gridToScreen(tile),tree=this.add.container(p.x,p.y),g=this.add.graphics();
-    g.fillStyle(0x684a35);g.fillRect(-7,2,14,54);
-    for(let i=0;i<4;i++){const top=-94+i*34,w=24+i*12;g.fillStyle(i%2?0x315747:0x416b55);g.fillTriangle(-w,top+50,0,top-22,w,top+50);g.fillStyle(0xeaf0e8);g.fillTriangle(-w*.72,top+5,0,top-22,w*.72,top+5);}
-    g.fillStyle(palette.gold);g.fillCircle(0,-120,8);tree.add(g);tree.setDepth(depthFor(tile)+5);this.worldLayer.add(tree);
-    this.worldLayer.add(this.add.text(p.x,p.y+74,'THE WISHING TREE',{fontFamily:'Georgia',fontSize:'12px',color:'#405b50',letterSpacing:2}).setOrigin(.5).setDepth(depthFor(tile)+6));
+    const tile={x:11,y:8},p=gridToScreen(tile),tree=this.add.container(p.x,p.y),g=this.add.graphics();
+    g.fillStyle(0x684a35);g.fillRect(-10,5,20,72);
+    for(let i=0;i<5;i++){const top=-145+i*42,w=34+i*15;g.fillStyle(i%2?0x315747:0x416b55);g.fillTriangle(-w,top+62,0,top-30,w,top+62);g.fillStyle(0xeaf0e8);g.fillTriangle(-w*.7,top+8,0,top-30,w*.7,top+8);}
+    g.fillStyle(palette.gold);g.fillCircle(0,-178,12);
+    for(let i=0;i<26;i++){const a=i*2.399,r=24+(i%5)*12;g.fillStyle(i%3?palette.warm:palette.cranberry);g.fillCircle(Math.cos(a)*r,-70+(i%7)*24,3);}
+    tree.add(g);tree.setDepth(depthFor(tile)+5);this.worldLayer.add(tree);
+    this.worldLayer.add(this.add.text(p.x,p.y+94,'THE WISHING TREE',{fontFamily:'Georgia',fontSize:'13px',color:'#405b50',letterSpacing:2}).setOrigin(.5).setDepth(depthFor(tile)+6));
+    for(let i=0;i<8;i++){const gift=this.add.rectangle(p.x-64+i*18,p.y+78,13,13,[0xa9574c,0x416b55,0xb98b52][i%3]).setDepth(depthFor(tile)+4);this.worldLayer.add(gift);}
   }
 
   private drawHouse(tile:GridPoint,label:string,color:number) {
     const p=gridToScreen(tile),house=this.add.container(p.x,p.y),g=this.add.graphics();
-    g.fillStyle(0x000000,.12);g.fillEllipse(0,26,132,32);g.fillStyle(color);g.fillRect(-48,-42,96,78);
-    g.fillStyle(0x26384a);g.fillTriangle(-60,-38,0,-105,60,-38);g.fillStyle(0xf1e5cf);g.fillTriangle(-48,-40,0,-94,48,-40);
-    g.fillStyle(0x8b6045);g.fillRect(-11,0,22,38);g.fillStyle(palette.warm);g.fillRect(-35,-24,16,20);g.fillRect(19,-24,16,20);g.fillStyle(0xeaf0e8);g.fillRect(-50,-45,100,5);
+    g.fillStyle(0x000000,.12);g.fillEllipse(0,28,142,34);g.fillStyle(color);g.fillRect(-50,-44,100,82);
+    g.fillStyle(0x26384a);g.fillTriangle(-63,-40,0,-112,63,-40);g.fillStyle(0xf1e5cf);g.fillTriangle(-51,-42,0,-100,51,-42);
+    g.fillStyle(0x8b6045);g.fillRect(-12,-1,24,40);g.fillStyle(palette.warm);g.fillRect(-36,-26,17,21);g.fillRect(20,-26,17,21);
+    g.fillStyle(0xeaf0e8);g.fillRect(-53,-47,106,6);g.fillStyle(0x26384a);g.fillRect(-18,-44,36,5);
     house.add(g);house.setDepth(depthFor(tile));this.worldLayer.add(house);
-    this.worldLayer.add(this.add.text(p.x,p.y+46,label,{fontFamily:'Georgia',fontSize:'11px',color:'#405b50',fontStyle:'bold',letterSpacing:1}).setOrigin(.5).setDepth(depthFor(tile)+1));
+    this.worldLayer.add(this.add.text(p.x,p.y+52,label,{fontFamily:'Georgia',fontSize:'10px',color:'#405b50',fontStyle:'bold',letterSpacing:1}).setOrigin(.5).setDepth(depthFor(tile)+1));
+  }
+
+  private drawSanta(tile:GridPoint) {
+    const p=gridToScreen(tile),santa=this.add.container(p.x,p.y),g=this.add.graphics();
+    g.fillStyle(0x243b49,.2);g.fillEllipse(0,6,36,14);g.fillStyle(0x9e3f3c);g.fillRoundedRect(-13,-23,26,34,8);
+    g.fillStyle(0xf0d4b7);g.fillCircle(0,-34,13);g.fillStyle(0xffffff);g.fillEllipse(0,-27,24,13);
+    g.fillStyle(0xa9574c);g.fillTriangle(-16,-40,0,-60,16,-40);g.fillStyle(0xf1e5cf);g.fillEllipse(0,-42,34,7);
+    g.fillStyle(0xffffff);g.fillCircle(-5,-35,2);g.fillCircle(5,-35,2);
+    santa.add(g);santa.setDepth(depthFor(tile)+3);this.worldLayer.add(santa);
+    this.worldLayer.add(this.add.text(p.x,p.y+18,'SANTA',{fontFamily:'Georgia',fontSize:'10px',color:'#405b50',letterSpacing:2}).setOrigin(.5).setDepth(depthFor(tile)+4));
   }
 
   private makePlayer() {
@@ -126,60 +244,48 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private spawnSnow() {
-    for(let i=0;i<75;i++){const f=this.add.circle(Phaser.Math.Between(120,1680),Phaser.Math.Between(70,960),Phaser.Math.Between(1,2),0xffffff,Phaser.Math.FloatBetween(.25,.75));f.setDepth(3000);this.snow.push(f);}
-  }
-
-  private onWorldClick(pointer: Phaser.Input.Pointer) {
-    if (this.mode !== 'village') return;
-    const point = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
-    const tile = screenToGrid(point);
-    const destination = { x: Math.round(tile.x), y: Math.round(tile.y) };
-    this.path = findPath(this.playerTile, destination, blockedTiles);
-    if (!this.path.length) {
-      this.game.events.emit('world:hint', 'There is no clear path to that spot.');
+    const preset=weatherPresets[this.weatherMode];
+    for(let i=0;i<preset.count;i++){
+      const f=this.add.circle(Phaser.Math.Between(320,2050),Phaser.Math.Between(50,1080),Phaser.Math.Between(preset.minRadius,preset.maxRadius),0xffffff,preset.alpha);
+      f.setData('speed',preset.speed*Phaser.Math.FloatBetween(.65,1.35));
+      f.setData('wind',preset.wind*Phaser.Math.FloatBetween(-.7,.7));
+      f.setDepth(3000);this.snow.push(f);
     }
   }
 
-  update(_time: number, delta: number) {
-    if (this.mode !== 'village') return;
-    const dt = Math.min(delta / 1000, 0.05);
-    let dx = 0;
-    let dy = 0;
-    if (this.cursors.left.isDown || this.keys.A.isDown) { dx -= 1; dy += 1; }
-    if (this.cursors.right.isDown || this.keys.D.isDown) { dx += 1; dy -= 1; }
-    if (this.cursors.up.isDown || this.keys.W.isDown) { dx -= 1; dy -= 1; }
-    if (this.cursors.down.isDown || this.keys.S.isDown) { dx += 1; dy += 1; }
+  private setWeather(mode:WeatherMode) {
+    this.weatherMode=mode;this.snow.forEach(f=>f.destroy());this.snow=[];
+    this.spawnSnow();this.game.events.emit('world:weather:changed',mode);
+    const labels:Record<WeatherMode,string>={gentle:'Gentle snow is drifting through Evermore.',normal:'The village is wrapped in a soft snowfall.',storm:'A winter storm is sweeping across the village.'};
+    this.game.events.emit('world:hint',labels[mode]);
+  }
 
-    if (dx || dy) {
-      this.path = [];
-      const length = Math.hypot(dx, dy);
-      this.moveBy((dx / length) * SPEED * dt, (dy / length) * SPEED * dt);
-    } else if (this.path.length) {
-      const waypoint = this.path[0];
-      const tx = waypoint.x - this.playerTile.x;
-      const ty = waypoint.y - this.playerTile.y;
-      const distance = Math.hypot(tx, ty);
-      if (distance < 0.08) {
-        this.playerTile = { ...waypoint };
-        const point = gridToScreen(this.playerTile);
-        this.player.setPosition(point.x, point.y);
-        this.player.setDepth(depthFor(this.playerTile) + 2);
-        this.path.shift();
-      } else {
-        this.moveBy((tx / distance) * SPEED * dt, (ty / distance) * SPEED * dt);
-      }
+  private onWorldClick(pointer:Phaser.Input.Pointer) {
+    if(this.mode!=='village')return;
+    const point=this.cameras.main.getWorldPoint(pointer.x,pointer.y),tile=screenToGrid(point),destination={x:Math.round(tile.x),y:Math.round(tile.y)};
+    this.path=findPath(this.playerTile,destination,blockedTiles);
+    if(!this.path.length)this.game.events.emit('world:hint','There is no clear path to that spot.');
+  }
+
+  update(_time:number,delta:number) {
+    if(this.mode!=='village')return;
+    const dt=Math.min(delta/1000,.05);let dx=0,dy=0;
+    if(this.cursors.left.isDown||this.keys.A.isDown){dx--;dy++;}
+    if(this.cursors.right.isDown||this.keys.D.isDown){dx++;dy--;}
+    if(this.cursors.up.isDown||this.keys.W.isDown){dx--;dy--;}
+    if(this.cursors.down.isDown||this.keys.S.isDown){dx++;dy++;}
+    if(dx||dy){this.path=[];const length=Math.hypot(dx,dy);this.moveBy(dx/length*SPEED*dt,dy/length*SPEED*dt);}
+    else if(this.path.length){
+      const waypoint=this.path[0],tx=waypoint.x-this.playerTile.x,ty=waypoint.y-this.playerTile.y,distance=Math.hypot(tx,ty);
+      if(distance<.08){this.playerTile={...waypoint};const p=gridToScreen(this.playerTile);this.player.setPosition(p.x,p.y);this.player.setDepth(depthFor(this.playerTile)+2);this.path.shift();}
+      else this.moveBy(tx/distance*SPEED*dt,ty/distance*SPEED*dt);
     }
-
-    this.snow.forEach((flake) => {
-      flake.y += 24 * dt;
-      flake.x += Math.sin(flake.y * 0.01) * 5 * dt;
-      if (flake.y > 990) { flake.y = 55; flake.x = Phaser.Math.Between(120, 1680); }
-    });
-
-    const hearth = landmarks[0].tile;
-    const nearHearth = Phaser.Math.Distance.Between(this.playerTile.x, this.playerTile.y, hearth.x, hearth.y) < 1.8;
-    if (nearHearth) this.game.events.emit('world:hint', 'Press E to step inside The Hearth.');
-    if (Phaser.Input.Keyboard.JustDown(this.keys.E)) this.interact();
+    this.snow.forEach(f=>{f.y+=f.getData('speed')*dt;f.x+=f.getData('wind')*dt;if(f.y>1100){f.y=45;f.x=Phaser.Math.Between(320,2050);}});
+    this.updateTrain(dt);
+    this.dayNightClock+=dt;this.nightOverlay?.setAlpha(.05+(Math.sin(this.dayNightClock/55)+1)*.11);
+    const hearth=landmarks.find(l=>l.id==='hearth')!;
+    if(Phaser.Math.Distance.Between(this.playerTile.x,this.playerTile.y,hearth.tile.x,hearth.tile.y)<1.8)this.game.events.emit('world:hint','Press E to step inside The Hearth.');
+    if(Phaser.Input.Keyboard.JustDown(this.keys.E))this.interact();
   }
 
   private moveBy(dx:number,dy:number) {
@@ -189,25 +295,57 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private interact() {
-    const nearest=landmarks.map(l=>({landmark:l,distance:Phaser.Math.Distance.Between(this.playerTile.x,this.playerTile.y,l.tile.x,l.tile.y)})).sort((a,b)=>a.distance-b.distance)[0];
-    if(!nearest||nearest.distance>1.8){this.game.events.emit('world:hint','Wander closer to a village building to explore it.');return;}
-    if(nearest.landmark.id==='hearth')this.enterInterior();else this.game.events.emit('world:hint',nearest.landmark.subtitle);
+    const nearest=landmarks.map(landmark=>({landmark,distance:Phaser.Math.Distance.Between(this.playerTile.x,this.playerTile.y,landmark.tile.x,landmark.tile.y)})).sort((a,b)=>a.distance-b.distance)[0];
+    if(!nearest||nearest.distance>2.1){this.game.events.emit('world:hint','Wander closer to a landmark to discover it.');return;}
+    const {landmark}=nearest;
+    if(landmark.kind==='building'){this.enterInterior(landmark);return;}
+    if(landmark.id==='santa'){this.game.events.emit('world:hint',landmark.subtitle);return;}
+    this.game.events.emit('world:hint',landmark.subtitle);
   }
 
-  private enterInterior() {
-    if(this.mode!=='village')return;this.path=[];this.worldLayer.setVisible(false);this.interiorLayer=this.add.container(0,0);
-    const g=this.add.graphics();g.fillStyle(0xead8b9);g.fillRoundedRect(120,70,1560,900,18);g.fillStyle(0x6c4638);g.fillRoundedRect(620,250,560,500,18);
-    g.fillStyle(0x352d2b);g.fillRoundedRect(700,330,400,360,12);g.fillStyle(0xffcf78,.42);g.fillEllipse(900,625,300,240);
-    g.fillStyle(0xffcf78);g.fillTriangle(790,675,900,430,1000,675);g.fillStyle(0xa9574c);g.fillEllipse(900,820,650,140);
-    g.fillStyle(0x416b55);g.fillRoundedRect(260,550,210,170,24);g.fillRoundedRect(1330,550,210,170,24);this.interiorLayer.add(g);
-    this.interiorLayer.add(this.add.text(900,160,'THE HEARTH',{fontFamily:'Georgia',fontSize:'42px',color:'#513b33',letterSpacing:8}).setOrigin(.5));
-    this.interiorLayer.add(this.add.text(900,900,'A fire is always burning here.',{fontFamily:'Georgia',fontSize:'22px',color:'#70513f',fontStyle:'italic'}).setOrigin(.5));
-    this.cameras.main.stopFollow();this.cameras.main.centerOn(900,520);this.setMode('interior','Welcome in. The fire is warm, and there is time to rest.');
+  private enterInterior(landmark:Landmark) {
+    if(this.mode!=='village')return;
+    this.returnTile={...this.playerTile};this.path=[];this.worldLayer.setVisible(false);
+    this.interiorLayer=this.add.container(0,0);
+    const g=this.add.graphics();
+    g.fillStyle(0x5a493e);g.fillRect(0,0,2200,1200);g.fillStyle(0xead8b9);g.fillRoundedRect(220,90,1760,980,20);
+    g.fillStyle(0xd8c19c);g.fillRect(260,130,1680,90);g.lineStyle(5,0x9b7653,.7);g.strokeRoundedRect(220,90,1760,980,20);
+    g.fillStyle(0x8b6045);g.fillRect(280,950,1640,22);
+    if(landmark.id==='hearth'){
+      g.fillStyle(0x6c4638);g.fillRoundedRect(800,300,600,520,20);g.fillStyle(0x352d2b);g.fillRoundedRect(890,390,420,360,12);
+      g.fillStyle(0xffcf78,.5);g.fillEllipse(1100,710,310,220);g.fillStyle(0xffcf78);g.fillTriangle(990,770,1100,510,1210,770);
+      g.fillStyle(0x416b55);g.fillRoundedRect(390,590,270,190,28);g.fillRoundedRect(1540,590,270,190,28);
+      g.fillStyle(0xa9574c);g.fillEllipse(1100,900,660,110);
+    }else if(landmark.id==='bakery'){
+      g.fillStyle(0x9b7653);g.fillRoundedRect(470,520,1260,250,20);g.fillStyle(0x6d4937);g.fillRoundedRect(580,280,340,260,18);
+      g.fillStyle(0x352d2b);g.fillRoundedRect(650,350,200,150,12);g.fillStyle(0xf5c77b);g.fillEllipse(1120,620,130,45);g.fillEllipse(1320,620,130,45);
+      for(let i=0;i<7;i++){g.fillStyle(i%2?0xa9574c:0xd9b77b);g.fillCircle(1080+i*48,740,15);}
+    }else if(landmark.id==='gifts'){
+      for(let row=0;row<3;row++){g.fillStyle(0x76513d);g.fillRect(400,350+row*190,1400,24);for(let i=0;i<8;i++){g.fillStyle([0xa9574c,0x416b55,0xb98b52][(i+row)%3]);g.fillRoundedRect(450+i*160,270+row*190,90,75,8);g.fillStyle(0xf1e5cf);g.fillRect(490+i*160,270+row*190,10,75);}}
+    }else if(landmark.id==='workshop'){
+      g.fillStyle(0x76513d);g.fillRoundedRect(400,650,1400,130,12);for(let i=0;i<6;i++){g.fillStyle(i%2?0x9b7653:0x657a83);g.fillRoundedRect(470+i*210,400,150,210,10);g.fillStyle(0xf5c77b);g.fillCircle(545+i*210,470,28);}
+      g.fillStyle(0xa9574c);g.fillRoundedRect(760,830,580,80,12);
+    }else if(landmark.id==='station'){
+      g.fillStyle(0x76513d);g.fillRoundedRect(420,570,1360,180,16);g.fillStyle(0x26384a);g.fillRoundedRect(720,260,760,220,16);
+      g.fillStyle(0xf1e5cf);g.fillRect(790,320,620,100);this.interiorLayer.add(this.add.text(1100,365,'NEXT TRAIN: EVERMORE EXPRESS',{fontFamily:'Georgia',fontSize:'28px',color:'#405b50',letterSpacing:2}).setOrigin(.5));
+      g.fillStyle(0x416b55);g.fillRoundedRect(520,800,320,100,18);g.fillRoundedRect(1360,800,320,100,18);
+    }else if(landmark.id==='santa-residence'){
+      g.fillStyle(0x6c4638);g.fillRoundedRect(780,380,640,420,18);g.fillStyle(0xffcf78,.55);g.fillEllipse(1100,700,280,210);
+      g.fillStyle(0xffcf78);g.fillTriangle(1000,760,1100,500,1200,760);g.fillStyle(0x416b55);g.fillTriangle(350,820,470,500,590,820);
+      g.fillStyle(0xa9574c);g.fillRoundedRect(1450,650,300,180,22);
+    }
+    this.interiorLayer.add(g);
+    this.interiorLayer.add(this.add.text(1100,205,landmark.title,{fontFamily:'Georgia',fontSize:'42px',color:'#513b33',letterSpacing:6}).setOrigin(.5));
+    this.interiorLayer.add(this.add.text(1100,1000,landmark.subtitle,{fontFamily:'Georgia',fontSize:'21px',color:'#70513f',fontStyle:'italic'}).setOrigin(.5));
+    this.cameras.main.stopFollow();this.cameras.main.centerOn(1100,580);
+    this.game.events.emit('world:interior-title',landmark.title);
+    this.setMode('interior',landmark.subtitle);
   }
 
   private exitInterior() {
-    if(this.mode!=='interior')return;this.interiorLayer?.destroy(true);this.interiorLayer=undefined;this.worldLayer.setVisible(true);
-    this.playerTile={x:11,y:5.5};const p=gridToScreen(this.playerTile);this.player.setPosition(p.x,p.y);this.player.setDepth(depthFor(this.playerTile)+2);
+    if(this.mode!=='interior')return;
+    this.interiorLayer?.destroy(true);this.interiorLayer=undefined;this.worldLayer.setVisible(true);
+    this.playerTile={...this.returnTile};const p=gridToScreen(this.playerTile);this.player.setPosition(p.x,p.y);this.player.setDepth(depthFor(this.playerTile)+2);
     this.cameras.main.startFollow(this.player,true,.08,.08);this.setMode('village','Back beneath the falling snow.');
   }
 }
