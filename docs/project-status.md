@@ -1,7 +1,7 @@
 # Project status
 
-**Milestone:** 3 — Living World  
-**Status:** Automated tests and production build passed in GitHub Actions on 2026-12-14. Consolidated review is open as PR #4.
+**Milestone:** 4 — Personal Christmas (guest mode)  
+**Status:** Implemented on feature branch; CI verification pending.
 
 ## Milestone 1 — Foundation
 - React + TypeScript + Vite shell and Phaser integration.
@@ -9,33 +9,36 @@
 - Initial village scene and first interior.
 
 ## Milestone 2 — Playable Village
-- Diamond-grid isometric projection and inverse mapping.
-- Depth ordering derived from grid positions.
-- Walkable bounds, blocked tiles, isometric keyboard controls.
+- Isometric projection, depth sorting, blocked tiles, isometric keyboard controls.
 - BFS obstacle-aware click-to-move.
 - Landmark interactions and independent interior layer.
 
 ## Milestone 3 — Living World
-- Expanded 22 × 18 isometric map.
-- Residential cottages, commercial buildings, railway station, frozen lake, enchanted forest, Santa's residence, and Santa NPC.
-- Moving train following a closed railway route and pausing at Evermore Station.
-- Distinct interiors for The Hearth, bakery, gift shop, workshop, station, and Santa's residence.
-- Gentle, normal, and storm snowfall presets with live UI control.
-- Subtle automatic day/night lighting foundation.
-- Automated tests for weather presets and train route movement.
+- Expanded 22 × 18 map with residential/commercial districts, station, lake, forest, Santa's residence, and Santa NPC.
+- Six distinct interiors.
+- Moving train with a station pause.
+- Three live weather modes and day/night lighting foundation.
+
+## Milestone 4 — Personal Christmas (guest mode)
+- Versioned local guest storage with malformed-data recovery.
+- Personal home interior and editable furniture: armchair, table, tree, gift, bookshelf.
+- Drag, snap, bounds, and overlap validation.
+- Save/reload home arrangement on the current device.
+- Footprints timeline for visited places and saved home layouts.
+- Local gift shelf with create/open actions.
+- Persisted weather preference.
 
 ## Still outstanding
-- Hand-painted production sprite/texture pack and directional character animations.
-- Ice skating, train boarding, sleigh and reindeer, and additional forest exploration.
-- Touch controls, audio manager, accessibility settings, persistent homes, inventory, gifts, and Footprints.
-- Secure accounts, backend, multiplayer, moderation, and seasonal events.
-- Playwright end-to-end coverage, browser visual review, performance measurement, and deployment.
+- Secure accounts, profiles, backend persistence, cross-device synchronization, and authorization.
+- Real gift delivery between users, inventory economy, and privacy controls.
+- Hand-painted production art and directional character animations.
+- Ice skating, train boarding, sleigh/reindeer, mobile touch controls, audio, accessibility.
+- Multiplayer, moderation, seasonal events, Playwright journeys, visual review, performance measurement, and deployment.
 
 ## Verification
-- `npm test`: passed in GitHub Actions.
-- `npm run build`: passed in GitHub Actions.
-- Dependency audit after upgrading Vitest to 5.1.2: zero vulnerabilities.
-- Manual browser gameplay and responsive layout checks: not yet performed.
-- Deployment: not yet performed.
+- Previous milestones: tests and production build passed in GitHub Actions.
+- Milestone 3 dependency audit after Vitest upgrade: zero reported vulnerabilities.
+- Milestone 4: awaiting CI.
+- Browser-based drag testing, responsive/mobile testing, and deployment have not yet been performed.
 
-The milestone is build-verified, not yet visually or release verified.
+Guest data is stored locally in the browser only. It is not an account system or a secure cross-device backup.
