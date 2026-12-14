@@ -1,10 +1,10 @@
 export type GridPoint = { x: number; y: number };
 export type ScreenPoint = { x: number; y: number };
-export const TILE_WIDTH = 96;
-export const TILE_HEIGHT = 48;
-export const MAP_WIDTH = 16;
-export const MAP_HEIGHT = 13;
-export const MAP_ORIGIN = { x: 900, y: 120 } as const;
+export const TILE_WIDTH = 88;
+export const TILE_HEIGHT = 44;
+export const MAP_WIDTH = 22;
+export const MAP_HEIGHT = 18;
+export const MAP_ORIGIN = { x: 1100, y: 120 } as const;
 
 export function gridToScreen(point: GridPoint): ScreenPoint {
   return {
