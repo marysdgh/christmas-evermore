@@ -51,6 +51,7 @@ test('guest can furnish, drag, save, and restore My Home', async ({ page }) => {
   await page.getByRole('button', { name: /My Home/ }).click();
   await expect(page.locator('.interior-hud')).toContainText('MY HOME');
   await page.getByRole('button', { name: /Armchair/ }).click();
+  await expect(page.locator('.hint-pill')).toContainText('Placed a new piece');
 
   const canvas = page.locator('canvas');
   const bounds = await canvas.boundingBox();
