@@ -9,6 +9,8 @@
 - Railway tests verify movement along and across route segments.
 - Guest data tests cover home save/reload, furniture overlap and bounds, malformed storage recovery, unique footprints, gifts, and settings.
 - `npm run build` runs TypeScript project checks and the Vite production build.
+- Playwright runs a Chromium guest journey covering globe entry, weather selection, Footprints/Gifts panels, gift opening, and persistence after reload.
+- CI stores screenshots for village, gift shelf, and restored guest state as the `evermore-browser-review` artifact.
 - GitHub Actions reports npm dependency vulnerabilities.
 
 ## Manual gameplay checklist
@@ -27,4 +29,4 @@
 
 ## Verification status
 
-Previous milestone tests and builds passed. Milestone 4 CI is pending. Manual browser drag testing, Playwright journeys, visual screenshot review, mobile touch testing, and deployment checks have not yet been executed.
+Vitest and TypeScript/Vite build pass in CI. The Chromium guest journey has passed and creates screenshot artifacts. Manual furniture drag testing, visual screenshot review, mobile touch testing, and deployment checks remain outstanding.
