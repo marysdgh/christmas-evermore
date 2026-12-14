@@ -55,18 +55,13 @@ test('guest can furnish, drag, save, and restore My Home', async ({ page }) => {
   const canvas = page.locator('canvas');
   const bounds = await canvas.boundingBox();
   expect(bounds).not.toBeNull();
-  const zoom = Math.min(bounds!.width / 1350, bounds!.height / 800, 1);
-  const from = {
-    x: bounds!.x + bounds!.width / 2 + (680 - 1100) * zoom,
-    y: bounds!.y + bounds!.height / 2 + (514 - 580) * zoom,
-  };
-  const to = {
-    x: bounds!.x + bounds!.width / 2 + (970 - 1100) * zoom,
-    y: bounds!.y + bounds!.height / 2 + (514 - 580) * zoom,
-  };
+  // Phaser's camera and CSS-resized canvas use independent coordinate spaces.
+  // These normalized points target the first furniture slot and the adjacent snap slot.
+  const from = { x: bounds!.x + bounds!.width * 0.22, y: bounds!.y + bounds!.height * 0.43 };
+  const to = { x: bounds!.x + bounds!.width * 0.39, y: bounds!.y + bounds!.height * 0.43 };
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(to.x, to.y, { steps: 12 });
+  await page.mouse.move(to.x, to.y, { steps: 16 });
   await page.mouse.up();
 
   await page.getByRole('button', { name: 'Save room' }).click();
